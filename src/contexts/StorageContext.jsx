@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { loadState, saveState, generateId, defaultUsers } from "../utils/storage";
 import { asPositive, todayISO } from "../utils/finance";
 import { readHashState } from "../utils/syncLink";
+import { fetchCloud, pushCloud, extractBusiness, stampOf } from "../utils/cloud";
 
 const StorageContext = createContext();
 
@@ -30,9 +31,46 @@ export const StorageProvider = ({ children }) => {
     return loadState();
   });
 
-  // Single source of truth: persist the whole JSON blob on every change.
+  // Cross-browser persistence: pull newer cloud data on startup, then push
+  // local changes back. Credentials stay local; only business data is synced.
+  const cloudReady = useRef(false);
+  const suppressPush = useRef(false);
+  const pushTimer = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const remote = await fetchCloud();
+        const localStamp = stampOf(loadState().updatedAt);
+        const remoteStamp = stampOf(remote?.updatedAt);
+        if (alive && remote && remoteStamp > localStamp) {
+          suppressPush.current = true;
+          setState((s) => ({
+            ...s,
+            ...extractBusiness({ ...remote, updatedAt: remoteStamp || Date.now() }),
+            users: s.users,
+          }));
+        }
+      } finally {
+        if (alive) cloudReady.current = true;
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
   useEffect(() => {
     saveState(state);
+    if (!cloudReady.current) return;
+    if (suppressPush.current) {
+      suppressPush.current = false;
+      return;
+    }
+    clearTimeout(pushTimer.current);
+    pushTimer.current = setTimeout(() => {
+      pushCloud(state).catch(() => {});
+    }, 400);
+    return () => clearTimeout(pushTimer.current);
   }, [state]);
 
   const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId }) => {

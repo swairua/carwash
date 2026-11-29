@@ -14,6 +14,7 @@ export function loadState() {
     if (!parsed.users || Object.keys(parsed.users).length === 0) {
       parsed.users = defaultUsers();
     }
+    if (!parsed.updatedAt) parsed.updatedAt = 0;
     return parsed;
   }
   return {
@@ -21,11 +22,15 @@ export function loadState() {
     vehicles: {},
     cashflow: { transactions: [] },
     imagesReports: {},
+    updatedAt: 0,
   };
 }
 
 export function saveState(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state, null, 2));
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ ...state, updatedAt: Date.now() }, null, 2)
+  );
 }
 
 export function loadSession() {
