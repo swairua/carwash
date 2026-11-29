@@ -1,6 +1,6 @@
-// Cross-platform replacement for "cp -r build dist".
-// Wipes dist and copies the fresh production build into it so Render always
-// publishes exactly what react-scripts just produced (including _redirects).
+// Cross-platform copy of build/ -> dist/ plus an SPA 404 fallback.
+// Render publishes dist/. A generated 404.html (identical to index.html)
+// lets React Router resolve nested URLs even if no Dashboard rewrite exists.
 const fs = require("fs");
 const path = require("path");
 
@@ -11,4 +11,9 @@ const distDir = path.join(root, "dist");
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.cpSync(buildDir, distDir, { recursive: true });
 
-console.log("Copied build/ -> dist/ (SPA fallback included)");
+// Keep an in-sync copy inside build/ too, for hosts that publish build/.
+const indexHtml = fs.readFileSync(path.join(buildDir, "index.html"), "utf8");
+fs.writeFileSync(path.join(buildDir, "404.html"), indexHtml);
+fs.writeFileSync(path.join(distDir, "404.html"), indexHtml);
+
+console.log("Copied build/ -> dist/ and generated 404.html SPA fallback");
