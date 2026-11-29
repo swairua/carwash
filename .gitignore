@@ -1,0 +1,18 @@
+﻿# Logs
+logs
+*.log
+
+# Runtime
+node_modules
+
+# Build / dist artifacts (optional – you can keep them in repo if you want)
+build
+
+# Environment variables (if you ever add a .env)
+.env
+
+# Editor / IDE temp files
+.vscode/
+.idea/
+*.swp
+*~
