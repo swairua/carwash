@@ -1,4 +1,4 @@
-const CACHE = "carwash-demo-v2";
+const CACHE = "carwash-demo-v3";
 const SHELL = ["/", "/index.html", "/404.html", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -18,22 +18,32 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  // Navigations must be network-first so a new deploy's index.html is used.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (!response.ok) return response;
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put("/index.html", copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match("/index.html")))
+    );
+    return;
+  }
+
+  // Static assets: cache-first (hashed filenames change on each deploy).
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
-      return fetch(event.request)
-        .then((response) => {
-          // Never cache error responses (including Render's 404 page).
-          if (!response.ok) return response;
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(() =>
-          event.request.mode === "navigate"
-            ? caches.match("/index.html")
-            : Response.error()
-        )
+      return fetch(event.request).then((response) => {
+        if (!response.ok) return response;
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        return response;
+      });
     })
   );
 });

@@ -1,4 +1,5 @@
 export const STORAGE_KEY = "carwash-demo";
+export const SESSION_KEY = "carwash-session";
 
 export const defaultUsers = () => ({
   admin: { password: "1234", role: "admin" },
@@ -25,6 +26,19 @@ export function loadState() {
 
 export function saveState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state, null, 2));
+}
+
+export function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+export function saveSession(session) {
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else localStorage.removeItem(SESSION_KEY);
 }
 
 export function generateId() {
