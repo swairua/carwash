@@ -5,7 +5,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "postbuild": "xcopy build dist /E /I /Y",
+    "postbuild": "cp -r build dist",
     "test": "react-scripts test"
   },
   "dependencies": {
