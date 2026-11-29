@@ -1,6 +1,10 @@
 # Render Blueprint for the existing static site `carwash-768y`.
-# Sync this Blueprint in Render (or apply the same rule in the Dashboard):
-# Source /*  ->  Destination /index.html  ->  Action Rewrite.
+# If this service was created manually, this file does NOT reconfigure it.
+# Apply the rewrite once in the Dashboard (or create/sync this Blueprint):
+#   Source: /*
+#   Destination: /index.html
+#   Action: Rewrite
+# Then every push auto-deploys the app with the rewrite intact.
 services:
   - type: web
     name: carwash-768y
