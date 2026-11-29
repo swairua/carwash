@@ -13,6 +13,8 @@ import ReportForm from "./components/ReportForm";
 import ReportList from "./components/ReportList";
 import AdminDashboard from "./components/AdminDashboard";
 import WashEntry from "./components/WashEntry";
+import Receipt from "./components/Receipt";
+import DailySummary from "./components/DailySummary";
 import NavBar from "./components/NavBar";
 
 function App() {
@@ -37,6 +39,22 @@ function App() {
               element={
                 <PrivateRoute>
                   <WashEntry />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/summary"
+              element={
+                <PrivateRoute>
+                  <DailySummary />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/receipt/:id"
+              element={
+                <PrivateRoute>
+                  <Receipt />
                 </PrivateRoute>
               }
             />

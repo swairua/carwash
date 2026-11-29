@@ -234,3 +234,19 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0; }
   .stat-grid { grid-template-columns: 1fr; }
   body { font-size: 15px; }
 }
+
+/* ---------- Receipt / print ---------- */
+.receipt { max-width: 620px; margin: 1.5rem auto; }
+.receipt-head { text-align: center; border-bottom: 2px dashed var(--primary); padding-bottom: 1rem; margin-bottom: 1rem; }
+.receipt-head h2 { margin: 0; color: var(--primary-dark); }
+.receipt-head p { margin: .2rem 0 0; color: var(--muted); }
+.receipt-table td { font-size: 1.02rem; }
+.receipt-thanks { text-align: center; margin-top: 1.5rem; font-style: italic; color: var(--muted); }
+
+@media print {
+  .sidebar, .mobile-topbar, .sidebar-overlay, .no-print { display: none !important; }
+  .app-content { margin-left: 0 !important; }
+  .container { padding: 0 !important; }
+  .card { box-shadow: none !important; border: none !important; }
+  body { background: #fff !important; }
+}

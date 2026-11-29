@@ -26,7 +26,10 @@ export default function VehicleList() {
                   Ksh {Number(v.payment || 0).toFixed(2)} · {v.service || "Normal Wash"}
                 </span>
               </div>
-              <button className="btn danger small" onClick={() => deleteVehicle(v.id)}>Delete</button>
+              <div style={{ display: "flex", gap: ".4rem", flexWrap: "wrap" }}>
+                <Link className="btn small" to={`/receipt/${v.id}`}>🧾 Receipt</Link>
+                <button className="btn danger small" onClick={() => deleteVehicle(v.id)}>Delete</button>
+              </div>
             </li>
           ))}
         </ul>

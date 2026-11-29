@@ -10,6 +10,7 @@ export default function WashEntry() {
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState("");
   const [done, setDone] = useState("");
+  const [lastReceipt, setLastReceipt] = useState("");
   const { addVehicle, addCashflowTx, addImageReport } = useStorage();
 
   const handleFile = (e) => {
@@ -56,6 +57,7 @@ export default function WashEntry() {
     });
 
     setDone(`${plate.toUpperCase()} recorded – Ksh ${Number(amount).toFixed(2)} received.`);
+    setLastReceipt(vehicleId);
     setPlate(""); setModel(""); setAmount(""); setNote(""); setPreview("");
   };
 
@@ -96,7 +98,16 @@ export default function WashEntry() {
           <Link className="btn secondary" to="/dashboard">Cancel</Link>
         </div>
 
-        {done && <p className="alert success">{done}</p>}
+        {done && (
+          <div className="alert success">
+            {done}
+            {lastReceipt && (
+              <div style={{ marginTop: ".5rem" }}>
+                <Link className="btn small" to={`/receipt/${lastReceipt}`}>🧾 View / Print Receipt</Link>
+              </div>
+            )}
+          </div>
+        )}
       </form>
     </div>
   );
