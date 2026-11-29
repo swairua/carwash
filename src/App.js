@@ -17,6 +17,7 @@ import WashEntry from "./components/WashEntry";
 import Receipt from "./components/Receipt";
 import DailySummary from "./components/DailySummary";
 import DailyClosing from "./components/DailyClosing";
+import CloudData from "./components/CloudData";
 import NavBar from "./components/NavBar";
 import NotFound from "./components/NotFound";
 
@@ -59,6 +60,14 @@ function App() {
               element={
                 <PrivateRoute>
                   <DailyClosing />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/cloud"
+              element={
+                <PrivateRoute>
+                  <CloudData />
                 </PrivateRoute>
               }
             />

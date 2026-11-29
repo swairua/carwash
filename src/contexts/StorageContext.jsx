@@ -31,12 +31,60 @@ export const StorageProvider = ({ children }) => {
     return loadState();
   });
 
+  const [syncInfo, setSyncInfo] = useState({
+    status: "idle",
+    lastSynced: null,
+    remoteUpdatedAt: null,
+  });
+
   // Cross-browser persistence: pull newer cloud data on startup, then push
   // local changes back. Credentials stay local; only business data is synced.
   const withStamp = (next) => ({ ...next, updatedAt: Date.now() });
   const cloudReady = useRef(false);
   const suppressPush = useRef(false);
   const pushTimer = useRef(null);
+
+  const applyRemote = (remote) => {
+    if (!remote) return false;
+    const stamp = stampOf(remote.updatedAt) || Date.now();
+    suppressPush.current = true;
+    setState((s) => ({
+      ...s,
+      ...extractBusiness({ ...remote, updatedAt: stamp }),
+      users: s.users,
+      updatedAt: stamp,
+    }));
+    setSyncInfo({ status: "pulled", lastSynced: Date.now(), remoteUpdatedAt: stamp });
+    return true;
+  };
+
+  const pullNow = async () => {
+    const remote = await fetchCloud();
+    if (!remote) {
+      setSyncInfo((i) => ({ ...i, status: "error" }));
+      return false;
+    }
+    return applyRemote(remote);
+  };
+
+  const pushNow = async () => {
+    const ok = await pushCloud(state);
+    setSyncInfo((i) => ({
+      ...i,
+      status: ok ? "saved" : "error",
+      lastSynced: ok ? Date.now() : i.lastSynced,
+      remoteUpdatedAt: stampOf(state.updatedAt),
+    }));
+    return ok;
+  };
+
+  const syncNow = async () => {
+    const remote = await fetchCloud();
+    const remoteStamp = stampOf(remote?.updatedAt);
+    const localStamp = stampOf(state.updatedAt);
+    if (remoteStamp > localStamp) return applyRemote(remote);
+    return pushNow();
+  };
 
   useEffect(() => {
     let alive = true;
@@ -46,12 +94,9 @@ export const StorageProvider = ({ children }) => {
         const localStamp = stampOf(loadState().updatedAt);
         const remoteStamp = stampOf(remote?.updatedAt);
         if (alive && remote && remoteStamp > localStamp) {
-          suppressPush.current = true;
-          setState((s) => ({
-            ...s,
-            ...extractBusiness({ ...remote, updatedAt: remoteStamp || Date.now() }),
-            users: s.users,
-          }));
+          applyRemote(remote);
+        } else if (alive) {
+          setSyncInfo((i) => ({ ...i, remoteUpdatedAt: remoteStamp || i.remoteUpdatedAt }));
         }
       } finally {
         if (alive) cloudReady.current = true;
@@ -68,8 +113,16 @@ export const StorageProvider = ({ children }) => {
       return;
     }
     clearTimeout(pushTimer.current);
-    pushTimer.current = setTimeout(() => {
-      pushCloud(state).catch(() => {});
+    pushTimer.current = setTimeout(async () => {
+      const ok = await pushCloud(state).catch(() => false);
+      if (ok) {
+        setSyncInfo((i) => ({
+          ...i,
+          status: "saved",
+          lastSynced: Date.now(),
+          remoteUpdatedAt: stampOf(state.updatedAt),
+        }));
+      }
     }, 400);
     return () => clearTimeout(pushTimer.current);
   }, [state]);
@@ -239,6 +292,10 @@ export const StorageProvider = ({ children }) => {
         deleteUser,
         resetAll,
         importState,
+        syncInfo,
+        syncNow,
+        pullNow,
+        pushNow,
       }}
     >
       {children}

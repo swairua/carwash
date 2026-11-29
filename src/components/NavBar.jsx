@@ -7,6 +7,7 @@ const PAGES = [
   { to: "/dashboard", label: "Dashboard", icon: "📊" },
   { to: "/summary", label: "Daily Summary", icon: "📅" },
   { to: "/closing", label: "Closing Sheet", icon: "🔒" },
+  { to: "/cloud", label: "Cloud Data", icon: "☁️" },
   { to: "/vehicles", label: "Vehicles", icon: "🚗" },
   { to: "/cashflow", label: "Cash-Flow", icon: "💰" },
   { to: "/reports", label: "Reports", icon: "🖼️" },
