@@ -1,0 +1,4 @@
+# Render static-site SPA fallback.
+# Any unknown path (e.g. /dashboard, /wash, /receipt/:id) is served index.html
+# so React Router can handle it instead of the server returning a 404.
+/*    /index.html   200
