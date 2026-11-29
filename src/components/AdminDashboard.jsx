@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import { buildShareUrl } from "../utils/syncLink";
 
 export default function AdminDashboard() {
   const { state, addUser, deleteUser, resetAll, importState } = useStorage();
@@ -8,6 +9,7 @@ export default function AdminDashboard() {
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
   const users = Object.entries(state.users || {});
+  const shareUrl = buildShareUrl(state);
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -15,6 +17,15 @@ export default function AdminDashboard() {
     addUser(username.trim(), password, "user");
     setUsername(""); setPassword("");
     setStatus(`User ${username.trim()} added.`);
+  };
+
+  const copySyncLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("Sync link copied. Open it in another browser to load this data.");
+    } catch {
+      setStatus("Copy failed – select the link below and copy it manually.");
+    }
   };
 
   const exportJson = () => {
@@ -55,7 +66,7 @@ export default function AdminDashboard() {
       <section className="card">
         <h2 className="page-title">🛡️ Admin panel</h2>
         <p className="alert info">
-          Data is stored in this browser’s <strong>localStorage</strong> as one JSON blob. It survives refreshes and restarts on the <strong>same browser/device</strong>, but not across different browsers, devices or incognito windows. Use export/import below to move it.
+          Move this demo between browsers with a sync link, or back it up as a JSON file below.
         </p>
         {status && <p className="alert success">{status}</p>}
 
@@ -78,6 +89,18 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         )}
+      </section>
+
+      <section className="card">
+        <h3 className="page-title">🔗 Cross-browser sync link</h3>
+        <p>The link below contains a compressed copy of all demo data. Open it in another browser or device to load the same data automatically.</p>
+        <div className="form-actions">
+          <button className="btn" onClick={copySyncLink}>📋 Copy Sync Link</button>
+        </div>
+        <textarea className="textarea" readOnly value={shareUrl} onFocus={(e) => e.target.select()} rows={3} />
+        <p style={{ color: "var(--muted)", fontSize: ".85rem" }}>
+          Large photos can make the link long. If it does not work, use the JSON backup below.
+        </p>
       </section>
 
       <section className="card">

@@ -1,11 +1,34 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { loadState, saveState, generateId } from "../utils/storage";
 import { asPositive, todayISO } from "../utils/finance";
+import { readHashState } from "../utils/syncLink";
 
 const StorageContext = createContext();
 
 export const StorageProvider = ({ children }) => {
-  const [state, setState] = useState(() => loadState());
+  const [state, setState] = useState(() => {
+    const fromLink = readHashState();
+    if (fromLink && typeof fromLink === "object") {
+      return {
+        users:
+          fromLink.users && typeof fromLink.users === "object" && Object.keys(fromLink.users).length
+            ? fromLink.users
+            : { admin: { password: "1234", role: "admin" } },
+        vehicles:
+          fromLink.vehicles && typeof fromLink.vehicles === "object" ? fromLink.vehicles : {},
+        cashflow: {
+          transactions: Array.isArray(fromLink.cashflow?.transactions)
+            ? fromLink.cashflow.transactions
+            : [],
+        },
+        imagesReports:
+          fromLink.imagesReports && typeof fromLink.imagesReports === "object"
+            ? fromLink.imagesReports
+            : {},
+      };
+    }
+    return loadState();
+  });
 
   // Single source of truth: persist the whole JSON blob on every change.
   useEffect(() => {
