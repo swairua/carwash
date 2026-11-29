@@ -11,7 +11,7 @@ export const extractBusiness = (state) => ({
   vehicles: state.vehicles || {},
   cashflow: state.cashflow || { transactions: [] },
   imagesReports: state.imagesReports || {},
-  updatedAt: Date.now(),
+  updatedAt: state.updatedAt || Date.now(),
 });
 
 export async function fetchCloud() {

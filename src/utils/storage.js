@@ -27,10 +27,7 @@ export function loadState() {
 }
 
 export function saveState(state) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ ...state, updatedAt: Date.now() }, null, 2)
-  );
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state, null, 2));
 }
 
 export function loadSession() {

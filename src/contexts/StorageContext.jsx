@@ -33,6 +33,7 @@ export const StorageProvider = ({ children }) => {
 
   // Cross-browser persistence: pull newer cloud data on startup, then push
   // local changes back. Credentials stay local; only business data is synced.
+  const withStamp = (next) => ({ ...next, updatedAt: Date.now() });
   const cloudReady = useRef(false);
   const suppressPush = useRef(false);
   const pushTimer = useRef(null);
@@ -93,6 +94,7 @@ export const StorageProvider = ({ children }) => {
           transactionId: transactionId || null,
         },
       },
+      updatedAt: Date.now(),
     }));
     return id;
   };
@@ -101,7 +103,7 @@ export const StorageProvider = ({ children }) => {
     setState((s) => {
       const vehicles = { ...s.vehicles };
       delete vehicles[id];
-      return { ...s, vehicles };
+      return withStamp({ ...s, vehicles });
     });
   };
 
@@ -125,6 +127,7 @@ export const StorageProvider = ({ children }) => {
           },
         ],
       },
+      updatedAt: Date.now(),
     }));
     return id;
   };
@@ -136,6 +139,7 @@ export const StorageProvider = ({ children }) => {
         ...s.cashflow,
         transactions: s.cashflow.transactions.filter((t) => t.id !== id),
       },
+      updatedAt: Date.now(),
     }));
   };
 
@@ -155,6 +159,7 @@ export const StorageProvider = ({ children }) => {
           note: note || "",
         },
       },
+      updatedAt: Date.now(),
     }));
   };
 
@@ -162,7 +167,7 @@ export const StorageProvider = ({ children }) => {
     setState((s) => {
       const imagesReports = { ...s.imagesReports };
       delete imagesReports[id];
-      return { ...s, imagesReports };
+      return withStamp({ ...s, imagesReports });
     });
   };
 
@@ -173,6 +178,7 @@ export const StorageProvider = ({ children }) => {
     setState((s) => ({
       ...s,
       users: { ...s.users, [username]: { password, role } },
+      updatedAt: Date.now(),
     }));
   };
 
@@ -180,7 +186,7 @@ export const StorageProvider = ({ children }) => {
     setState((s) => {
       const users = { ...s.users };
       delete users[username];
-      return { ...s, users };
+      return withStamp({ ...s, users });
     });
   };
 
@@ -190,6 +196,7 @@ export const StorageProvider = ({ children }) => {
       vehicles: {},
       cashflow: { transactions: [] },
       imagesReports: {},
+      updatedAt: Date.now(),
     });
   };
 
@@ -210,6 +217,7 @@ export const StorageProvider = ({ children }) => {
         incoming.imagesReports && typeof incoming.imagesReports === "object"
           ? incoming.imagesReports
           : {},
+      updatedAt: Date.now(),
     });
     return true;
   };
