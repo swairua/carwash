@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { StorageProvider } from "./contexts/StorageContext";
 import PrivateRoute from "./routes/privateRoute";
@@ -18,6 +18,7 @@ import Receipt from "./components/Receipt";
 import DailySummary from "./components/DailySummary";
 import DailyClosing from "./components/DailyClosing";
 import NavBar from "./components/NavBar";
+import NotFound from "./components/NotFound";
 
 function App() {
   // Render SPA redirect fix: rewrites unknown paths to /index.html for React Router
@@ -113,7 +114,7 @@ function App() {
                 </AdminRoute>
               }
             />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           </main>
         </Router>
