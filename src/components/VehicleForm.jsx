@@ -2,25 +2,16 @@ import React, { useState } from "react";
 import { useStorage } from "../contexts/StorageContext";
 
 export default function VehicleForm() {
-  const [type, setType] = useState("");
+  const [model, setModel] = useState("");
   const [plate, setPlate] = useState("");
   const [color, setColor] = useState("");
   const [lastWash, setLastWash] = useState("");
-  const [file, setFile] = useState(null);
+  const [payment, setPayment] = useState("");
   const [preview, setPreview] = useState("");
   const { addVehicle } = useStorage();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (name === "type") setType(value);
-    else if (name === "plate") setPlate(value);
-    else if (name === "color") setColor(value);
-    else if (name === "lastWash") setLastWash(value);
-  };
-
-  const handleFileChange = (e) => {
+  const handleFile = (e) => {
     const file = e.target.files?.[0];
-    setFile(file);
     if (file) {
       const reader = new FileReader();
       reader.onload = (ev) => setPreview(ev.target.result);
@@ -32,32 +23,39 @@ export default function VehicleForm() {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (!type || !plate) {
-      alert("Type and Plate are required");
-      return;
-    }
-    const imageUrl = preview || null;
-    addVehicle("admin", { type, plate, color, lastWash, image: imageUrl });
-    setType("");
-    setPlate("");
-    setColor("");
-    setLastWash("");
-    setFile(null);
-    setPreview("");
+    if (!model || !plate) return alert("Model and plate are required");
+    addVehicle("admin", {
+      model,
+      type: model,
+      plate: plate.toUpperCase(),
+      color,
+      lastWash,
+      image: preview || null,
+      payment: Number(payment) || 0,
+      service: "Normal Wash",
+    });
+    setModel(""); setPlate(""); setColor(""); setLastWash(""); setPayment(""); setPreview("");
   };
 
   return (
-    <form onSubmit={onSubmit} style={{ maxWidth: "400px", margin: "auto" }}>
-      <h3>➕ Add Vehicle</h3>
-      <label>Type <input name="type" value={type} onChange={handleChange} required /></label><br />
-      <label>Plate <input name="plate" value={plate} onChange={handleChange} required /></label><br />
-      <label>Color <input name="color" value={color} onChange={handleChange} /></label><br />
-      <label>Last Wash (yyyy‑mm‑dd) <input type="date" name="lastWash" value={lastWash} onChange={handleChange} /></label><br />
-      <label>Thumbnail
-        <input type="file" accept="image/*" onChange={handleFileChange} />
-        {preview && <img src={preview} style={{ width: 80, marginLeft: "0.5rem" }} />}
-      </label><br />
-      <button type="submit" style={{ marginTop: "0.5rem" }}>Save Vehicle</button>
+    <form className="card" onSubmit={onSubmit}>
+      <h3 className="page-title">➕ Add Vehicle</h3>
+      <label htmlFor="vmodel">Model</label>
+      <input id="vmodel" className="input" value={model} onChange={(e) => setModel(e.target.value)} required />
+      <label htmlFor="vplate">Number Plate</label>
+      <input id="vplate" className="input" value={plate} onChange={(e) => setPlate(e.target.value)} required />
+      <label htmlFor="vcolor">Color</label>
+      <input id="vcolor" className="input" value={color} onChange={(e) => setColor(e.target.value)} />
+      <label htmlFor="vdate">Last Wash</label>
+      <input id="vdate" className="input" type="date" value={lastWash} onChange={(e) => setLastWash(e.target.value)} />
+      <label htmlFor="vpay">Payment (Ksh)</label>
+      <input id="vpay" className="input" type="number" step="0.01" value={payment} onChange={(e) => setPayment(e.target.value)} />
+      <label htmlFor="vfile">Image</label>
+      <input id="vfile" className="input" type="file" accept="image/*" onChange={handleFile} />
+      {preview && <img src={preview} alt="preview" style={{ width: 80, marginTop: ".5rem", borderRadius: 8 }} />}
+      <div className="form-actions">
+        <button className="btn" type="submit">Save Vehicle</button>
+      </div>
     </form>
   );
 }

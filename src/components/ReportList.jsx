@@ -1,37 +1,28 @@
 import React from "react";
-import { useStorage } from "../contexts/StorageContext";
 import { Link } from "react-router-dom";
+import { useStorage } from "../contexts/StorageContext";
 
 export default function ReportList() {
   const { getReports, deleteImageReport } = useStorage();
   const reports = getReports();
 
   return (
-    <section style={{ maxWidth: "600px", margin: "auto" }}>
-      <h3>🖼️ Image Reports</h3>
+    <section className="card">
+      <h3 className="page-title">🖼️ Image Reports</h3>
       {reports.length === 0 ? (
         <p>No reports yet.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
-          {reports.map((r) => {
-            return (
-              <li key={r.id} style={{ borderBottom: "1px solid #ddd", padding: "0.5rem", marginBottom: "0.5rem" }}>
-                <strong>Vehicle ID:</strong> {r.vehicleId}
-                <br />
-                {r.image ? (
-                  <img src={r.image} style={{ width: 80, verticalAlign: "middle", marginRight: "0.5rem" }} />
-                ) : null}
-                <strong>Note:</strong> {r.note}
-                <br />
-                <button
-                  style={{ float: "right", marginLeft: "0.5rem", background: "#ffdddd", border: "none", padding: "0.2rem 0.4rem", borderRadius: "4px" }}
-                  onClick={() => deleteImageReport(r.id)}
-                >
-                  Del
-                </button>
-              </li>
-            );
-          })}
+        <ul className="item-list">
+          {reports.map((r) => (
+            <li key={r.id}>
+              {r.image && <img className="thumb" src={r.image} alt="report" />}
+              <div className="grow">
+                <small style={{ color: "var(--muted)" }}>{new Date(r.capturedAt).toLocaleString()}</small><br />
+                <strong>{r.note || "No note"}</strong>
+              </div>
+              <button className="btn danger small" onClick={() => deleteImageReport(r.id)}>Delete</button>
+            </li>
+          ))}
         </ul>
       )}
       <p style={{ marginTop: "1rem", textAlign: "right" }}><Link to="/dashboard">↩️ Back to Dashboard</Link></p>

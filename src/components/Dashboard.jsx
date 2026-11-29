@@ -1,60 +1,46 @@
 import React from "react";
-import { useStorage } from "../contexts/StorageContext";
 import { Link } from "react-router-dom";
+import { useStorage } from "../contexts/StorageContext";
 
 export default function Dashboard() {
-  const {
-    addVehicle,
-    deleteVehicle,
-    getVehicles,
-    addCashflowTx,
-    deleteCashflowTx,
-    getCashflow,
-    addImageReport,
-    deleteImageReport,
-    getReports,
-    resetAll,
-  } = useStorage();
+  const { getVehicles, getCashflow, getReports, resetAll } = useStorage();
 
   const vehicles = getVehicles();
   const cashflow = getCashflow();
   const reports = getReports();
-
   const totalIncome = cashflow.transactions
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + t.amount, 0);
 
   return (
-    <section style={{ padding: "1rem" }}>
-      <h2>📊 Dashboard</h2>
+    <main className="container">
+      <section className="card">
+        <h2 className="page-title">📊 Dashboard</h2>
+        <div className="stat-grid">
+          <div className="stat-card">
+            <strong>Vehicles</strong>
+            <div className="value">{vehicles.length}</div>
+          </div>
+          <div className="stat-card">
+            <strong>Cash-In</strong>
+            <div className="value">Ksh {totalIncome.toFixed(2)}</div>
+          </div>
+          <div className="stat-card">
+            <strong>Reports</strong>
+            <div className="value">{reports.length}</div>
+          </div>
+        </div>
+        <div className="form-actions">
+          <Link className="btn" to="/wash">🚿 New Wash Entry</Link>
+          <Link className="btn secondary" to="/vehicles">🚗 Manage Vehicles</Link>
+          <Link className="btn" to="/cashflow">💰 Cash-Flow</Link>
+          <Link className="btn" to="/reports">🖼️ Image Reports</Link>
+        </div>
+      </section>
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-        gap: "1rem",
-        marginBottom: "2rem",
-      }}>
-        <div style={{ background: "#f0f8ff", padding: "1rem", borderRadius: "4px" }}>
-          <strong>Vehicles</strong> <br /> {vehicles.length}
-        </div>
-        <div style={{ background: "#e0f7e0", padding: "1rem", borderRadius: "4px" }}>
-          <strong>Cash‑In</strong> <br /> {totalIncome.toFixed(2)} €
-        </div>
-        <div style={{ background: "#fff8e1", padding: "1rem", borderRadius: "4px" }}>
-          <strong>Reports</strong> <br /> {reports.length}
-        </div>
+      <div style={{ textAlign: "right" }}>
+        <button className="btn danger small" onClick={resetAll}>🔄 Reset All Data</button>
       </div>
-
-      <button
-        style={{ marginBottom: "1rem", float: "right" }}
-        onClick={resetAll}
-      >
-        🔄 Reset All Data
-      </button>
-
-      <div style={{ marginTop: "1rem" }}>
-        <Link to="/vehicles">Manage Vehicles</Link> | <Link to="/cashflow">Cash‑Flow</Link> | <Link to="/reports">Image Reports</Link>
-      </div>
-    </section>
+    </main>
   );
 }

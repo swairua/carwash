@@ -4,53 +4,44 @@ import { useStorage } from "../contexts/StorageContext";
 export default function ReportForm() {
   const [vehicleId, setVehicleId] = useState("");
   const [note, setNote] = useState("");
-  const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const { addImageReport, getVehicles } = useStorage();
   const vehicles = getVehicles();
 
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => setPreview(ev.target.result);
+      reader.readAsDataURL(file);
+    } else {
+      setPreview("");
+    }
+  };
+
   const onSubmit = (e) => {
     e.preventDefault();
-    if (!vehicleId) {
-      alert("Select a vehicle");
-      return;
-    }
-    const imageUrl = preview || null;
-    addImageReport(vehicleId, { note, imageBase64: imageUrl });
-    setNote("");
-    setFile(null);
-    setPreview("");
+    if (!vehicleId) return alert("Select a vehicle");
+    addImageReport(vehicleId, { note, imageBase64: preview || null });
+    setNote(""); setPreview("");
   };
 
   return (
-    <form onSubmit={onSubmit} style={{ maxWidth: "420px", margin: "auto" }}>
-      <h3>📷 Image / Report</h3>
-      <label>
-        Vehicle:
-        <select name="vehicleId" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
-          <option value="">— pick a vehicle —</option>
-          {vehicles.map((v) => (
-            <option key={v.id} value={v.id}>{v.plate} ({v.type})</option>
-          ))}
-        </select>
-      </label>
-      <br />
-      <label>Note <textarea name="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      <br />
-      <label>Thumbnail
-        <input type="file" accept="image/*" onChange={(e) => {
-          const file = e.target.files?.[0];
-          setFile(file);
-          if (file) {
-            const reader = new FileReader();
-            reader.onload = (ev) => setPreview(ev.target.result);
-            reader.readAsDataURL(file);
-          } else { setPreview(""); }
-        }} />
-        {preview && <img src={preview} style={{ width: 80, marginLeft: "0.5rem" }} />}
-      </label>
-      <br />
-      <button type="submit" style={{ marginTop: "0.5rem" }}>Add Report</button>
+    <form className="card" onSubmit={onSubmit}>
+      <h3 className="page-title">📷 Image / Report</h3>
+      <label htmlFor="vehicle">Vehicle</label>
+      <select id="vehicle" className="input" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
+        <option value="">— pick a vehicle —</option>
+        {vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate} – {v.model || v.type}</option>)}
+      </select>
+      <label htmlFor="note">Note</label>
+      <textarea id="note" className="textarea" value={note} onChange={(e) => setNote(e.target.value)} />
+      <label htmlFor="report-file">Thumbnail</label>
+      <input id="report-file" className="input" type="file" accept="image/*" onChange={handleFile} />
+      {preview && <img src={preview} alt="preview" style={{ width: 90, marginTop: ".5rem", borderRadius: 8 }} />}
+      <div className="form-actions">
+        <button className="btn" type="submit">Add Report</button>
+      </div>
     </form>
   );
 }

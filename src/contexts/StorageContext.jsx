@@ -1,61 +1,67 @@
-import React, { createContext, useContext, useState } from "react";
-import {
-  loadState,
-  saveState,
-  generateId,
-  STORAGE_KEY,
-} from "../utils/storage";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { loadState, saveState, generateId } from "../utils/storage";
 
 const StorageContext = createContext();
 
 export const StorageProvider = ({ children }) => {
   const [state, setState] = useState(() => loadState());
 
-  const addVehicle = (owner, { type, plate, color, lastWash, image }) => {
-    const id = generateId();
-    const vehicle = {
-      id,
-      owner,
-      type,
-      plate,
-      color,
-      lastWash: lastWash || new Date().toISOString().split("T")[0],
-      image: image || null,
-    };
-    setState((s) => {
-      s.vehicles[id] = vehicle;
-      return { ...s };
-    });
+  // Single source of truth: persist the whole JSON blob on every change.
+  useEffect(() => {
     saveState(state);
+  }, [state]);
+
+  const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service }) => {
+    const id = generateId();
+    setState((s) => ({
+      ...s,
+      vehicles: {
+        ...s.vehicles,
+        [id]: {
+          id,
+          owner,
+          model: model || type || "",
+          type: type || model || "",
+          plate,
+          color: color || "",
+          lastWash: lastWash || new Date().toISOString().split("T")[0],
+          image: image || null,
+          payment: Number(payment) || 0,
+          service: service || "",
+        },
+      },
+    }));
+    return id;
   };
 
   const deleteVehicle = (id) => {
     setState((s) => {
-      const { [id]: _, ...rest } = s.vehicles;
-      return { ...s, vehicles: rest };
+      const vehicles = { ...s.vehicles };
+      delete vehicles[id];
+      return { ...s, vehicles };
     });
-    saveState(state);
   };
 
-  const getVehicles = () => {
-    return Object.values(state.vehicles);
-  };
+  const getVehicles = () => Object.values(state.vehicles);
 
   const addCashflowTx = ({ type, amount, description }) => {
     const id = generateId();
-    const tx = {
-      id,
-      date: new Date().toISOString().split("T")[0],
-      type,
-      amount: Number(amount),
-      description,
-    };
-    setState((s) => {
-      s.cashflow.transactions.push(tx);
-      return { ...s };
-    });
-    saveState(state);
-    return id;
+    setState((s) => ({
+      ...s,
+      cashflow: {
+        ...s.cashflow,
+        transactions: [
+          ...s.cashflow.transactions,
+          {
+            id,
+            date: new Date().toISOString().split("T")[0],
+            type,
+            amount: Number(amount),
+            description,
+          },
+        ],
+      },
+    }));
   };
 
   const deleteCashflowTx = (id) => {
@@ -66,51 +72,56 @@ export const StorageProvider = ({ children }) => {
         transactions: s.cashflow.transactions.filter((t) => t.id !== id),
       },
     }));
-    saveState(state);
   };
 
-  const getCashflow = () => {
-    return state.cashflow;
-  };
+  const getCashflow = () => state.cashflow;
 
   const addImageReport = (vehicleId, { note, imageBase64 }) => {
     const id = generateId();
-    const report = {
-      id,
-      vehicleId,
-      capturedAt: new Date().toISOString(),
-      image: imageBase64 || null,
-      note: note || "",
-    };
-    setState((s) => {
-      s.imagesReports[id] = report;
-      return { ...s };
-    });
-    saveState(state);
-    return id;
+    setState((s) => ({
+      ...s,
+      imagesReports: {
+        ...s.imagesReports,
+        [id]: {
+          id,
+          vehicleId,
+          capturedAt: new Date().toISOString(),
+          image: imageBase64 || null,
+          note: note || "",
+        },
+      },
+    }));
   };
 
   const deleteImageReport = (id) => {
     setState((s) => {
-      const { [id]: _, ...rest } = s.imagesReports;
-      return { ...s, imagesReports: rest };
+      const imagesReports = { ...s.imagesReports };
+      delete imagesReports[id];
+      return { ...s, imagesReports };
     });
-    saveState(state);
   };
 
-  const getReports = () => {
-    return Object.values(state.imagesReports);
+  const getReports = () => Object.values(state.imagesReports);
+
+  const addUser = (username, password, role = "user") => {
+    if (!username || !password) return;
+    setState((s) => ({
+      ...s,
+      users: { ...s.users, [username]: { password, role } },
+    }));
+  };
+
+  const deleteUser = (username) => {
+    setState((s) => {
+      const users = { ...s.users };
+      delete users[username];
+      return { ...s, users };
+    });
   };
 
   const resetAll = () => {
     setState({
-      users: {},
-      vehicles: {},
-      cashflow: { transactions: [] },
-      imagesReports: {},
-    });
-    saveState({
-      users: {},
+      users: { admin: { password: "1234", role: "admin" } },
       vehicles: {},
       cashflow: { transactions: [] },
       imagesReports: {},
@@ -130,6 +141,8 @@ export const StorageProvider = ({ children }) => {
         addImageReport,
         deleteImageReport,
         getReports,
+        addUser,
+        deleteUser,
         resetAll,
       }}
     >

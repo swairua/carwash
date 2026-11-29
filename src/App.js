@@ -12,6 +12,7 @@ import CashFlowList from "./components/CashFlowList";
 import ReportForm from "./components/ReportForm";
 import ReportList from "./components/ReportList";
 import AdminDashboard from "./components/AdminDashboard";
+import WashEntry from "./components/WashEntry";
 import NavBar from "./components/NavBar";
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
       <StorageProvider>
         <Router>
           <NavBar />
+          <main className="app-content">
           <Routes>
             <Route path="/" element={<LoginForm />} />
             <Route
@@ -27,6 +29,14 @@ function App() {
               element={
                 <PrivateRoute>
                   <Dashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/wash"
+              element={
+                <PrivateRoute>
+                  <WashEntry />
                 </PrivateRoute>
               }
             />
@@ -76,6 +86,7 @@ function App() {
             />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </main>
         </Router>
       </StorageProvider>
     </AuthProvider>
