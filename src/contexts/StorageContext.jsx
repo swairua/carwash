@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { loadState, saveState, generateId } from "../utils/storage";
+import { asPositive, todayISO } from "../utils/finance";
 
 const StorageContext = createContext();
 
@@ -11,7 +12,7 @@ export const StorageProvider = ({ children }) => {
     saveState(state);
   }, [state]);
 
-  const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service }) => {
+  const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId }) => {
     const id = generateId();
     setState((s) => ({
       ...s,
@@ -26,8 +27,9 @@ export const StorageProvider = ({ children }) => {
           color: color || "",
           lastWash: lastWash || new Date().toISOString().split("T")[0],
           image: image || null,
-          payment: Number(payment) || 0,
+          payment: asPositive(payment),
           service: service || "",
+          transactionId: transactionId || null,
         },
       },
     }));
@@ -44,7 +46,7 @@ export const StorageProvider = ({ children }) => {
 
   const getVehicles = () => Object.values(state.vehicles);
 
-  const addCashflowTx = ({ type, amount, description }) => {
+  const addCashflowTx = ({ type, amount, description, date, category }) => {
     const id = generateId();
     setState((s) => ({
       ...s,
@@ -54,14 +56,16 @@ export const StorageProvider = ({ children }) => {
           ...s.cashflow.transactions,
           {
             id,
-            date: new Date().toISOString().split("T")[0],
-            type,
-            amount: Number(amount),
-            description,
+            date: date || todayISO(),
+            type: type === "expense" ? "expense" : "income",
+            amount: asPositive(amount),
+            description: description || (type === "expense" ? "Expense" : "Income"),
+            category: category || (type === "expense" ? "Other" : "Other Income"),
           },
         ],
       },
     }));
+    return id;
   };
 
   const deleteCashflowTx = (id) => {

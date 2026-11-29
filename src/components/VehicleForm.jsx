@@ -51,7 +51,7 @@ export default function VehicleForm() {
       <label htmlFor="vpay">Payment (Ksh)</label>
       <input id="vpay" className="input" type="number" step="0.01" value={payment} onChange={(e) => setPayment(e.target.value)} />
       <label htmlFor="vfile">Image</label>
-      <input id="vfile" className="input" type="file" accept="image/*" onChange={handleFile} />
+      <input id="vfile" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />
       {preview && <img src={preview} alt="preview" style={{ width: 80, marginTop: ".5rem", borderRadius: 8 }} />}
       <div className="form-actions">
         <button className="btn" type="submit">Save Vehicle</button>

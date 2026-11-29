@@ -19,10 +19,12 @@ export default function Receipt() {
     );
   }
 
-  const tx = state.cashflow.transactions.find(
-    (t) => t.description && t.description.includes(vehicle.plate)
-  );
-  const amount = tx ? tx.amount : Number(vehicle.payment || 0);
+  const tx =
+    state.cashflow.transactions.find((t) => t.id === vehicle.transactionId) ||
+    state.cashflow.transactions.find(
+      (t) => t.description && t.description.includes(vehicle.plate)
+    );
+  const amount = tx ? Math.abs(Number(tx.amount) || 0) : Number(vehicle.payment || 0);
 
   return (
     <div className="container">

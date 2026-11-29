@@ -1,23 +1,39 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
-
-const today = () => new Date().toISOString().split("T")[0];
+import { asPositive, groupBy, todayISO, totals } from "../utils/finance";
 
 export default function DailySummary() {
-  const { state, getVehicles, getCashflow } = useStorage();
-  const [date, setDate] = useState(today());
+  const { getVehicles, getCashflow } = useStorage();
+  const [date, setDate] = useState(todayISO());
 
-  const transactions = getCashflow().transactions.filter((t) => t.date === date);
+  const allTransactions = getCashflow().transactions;
+  const transactions = allTransactions.filter((t) => t.date === date);
   const vehicles = getVehicles().filter((v) => v.lastWash === date);
-  const income = transactions.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
-  const expense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+  const { income, expense, net } = totals(transactions);
+
+  const incomeGroups = groupBy(transactions.filter((t) => t.type === "income"));
+  const expenseGroups = groupBy(transactions.filter((t) => t.type === "expense"));
+
+  const washIncome = asPositive(
+    transactions
+      .filter((t) => t.type === "income" && (t.category === "Wash Services" || t.description?.toLowerCase().includes("wash")))
+      .reduce((s, t) => s + asPositive(t.amount), 0)
+  );
+  const otherIncome = Math.max(0, income - washIncome);
 
   const byService = vehicles.reduce((acc, v) => {
     const svc = v.service || "Normal Wash";
-    acc[svc] = (acc[svc] || 0) + Number(v.payment || 0);
+    acc[svc] = (acc[svc] || 0) + asPositive(v.payment);
     return acc;
   }, {});
+
+  const StatementRow = ({ label, value, strong }) => (
+    <tr>
+      <td data-label="Item"><strong>{label}</strong></td>
+      <td data-label="Amount (Ksh)">{value.toFixed(2)}{strong && " ✔"}</td>
+    </tr>
+  );
 
   return (
     <div className="container">
@@ -31,10 +47,32 @@ export default function DailySummary() {
           <div className="stat-card"><strong>Washes</strong><div className="value">{vehicles.length}</div></div>
           <div className="stat-card"><strong>Income (Ksh)</strong><div className="value">{income.toFixed(2)}</div></div>
           <div className="stat-card"><strong>Expenses (Ksh)</strong><div className="value">{expense.toFixed(2)}</div></div>
-          <div className="stat-card"><strong>Net (Ksh)</strong><div className="value">{(income - expense).toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Net (Ksh)</strong><div className="value">{net.toFixed(2)}</div></div>
         </div>
+      </section>
 
-        <h3>Service breakdown</h3>
+      <section className="card">
+        <h3 className="page-title">📄 Income Statement – {date}</h3>
+        <table className="table">
+          <thead><tr><th>Item</th><th>Amount (Ksh)</th></tr></thead>
+          <tbody>
+            <StatementRow label="Wash services income" value={washIncome} />
+            <StatementRow label="Other income" value={otherIncome} />
+            <StatementRow label="Total income" value={income} strong />
+            {Object.entries(expenseGroups).map(([cat, total]) => (
+              <StatementRow key={cat} label={`Expense: ${cat}`} value={-total} />
+            ))}
+            {Object.keys(expenseGroups).length === 0 && <StatementRow label="Expenses" value={0} />}
+            <StatementRow label="Net income / profit" value={net} strong />
+          </tbody>
+        </table>
+        <p style={{ color: "var(--muted)", fontSize: ".85rem" }}>
+          Expenses are shown as negative amounts. Income and expense totals are computed from the same cash-flow records.
+        </p>
+      </section>
+
+      <section className="card">
+        <h3 className="page-title">🚿 Wash services by type</h3>
         {Object.keys(byService).length === 0 ? (
           <p>No washes recorded for {date}.</p>
         ) : (
@@ -62,8 +100,8 @@ export default function DailySummary() {
             {transactions.map((t) => (
               <li key={t.id}>
                 <div className="grow">
-                  <strong>{t.type === "income" ? "+" : "−"} Ksh {t.amount.toFixed(2)}</strong><br />
-                  <span style={{ color: "var(--muted)" }}>{t.description}</span>
+                  <strong>{t.type === "income" ? "+" : "−"} Ksh {asPositive(t.amount).toFixed(2)}</strong><br />
+                  <span style={{ color: "var(--muted)" }}>{t.description} · {t.category || "Other"}</span>
                 </div>
                 <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>{t.date}</span>
               </li>

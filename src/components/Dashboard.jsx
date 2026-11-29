@@ -1,20 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import { todayISO, totals } from "../utils/finance";
 
 export default function Dashboard() {
   const { getVehicles, getCashflow, getReports, resetAll } = useStorage();
 
   const vehicles = getVehicles();
-  const cashflow = getCashflow();
+  const transactions = getCashflow().transactions;
   const reports = getReports();
-  const totalIncome = cashflow.transactions
-    .filter((t) => t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
-  const today = new Date().toISOString().split("T")[0];
-  const todayIncome = cashflow.transactions
-    .filter((t) => t.date === today && t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
+  const { income, expense, net } = totals(transactions);
+
+  const today = todayISO();
+  const todayTotals = totals(transactions.filter((t) => t.date === today));
   const todayWashes = vehicles.filter((v) => v.lastWash === today).length;
 
   return (
@@ -22,18 +20,11 @@ export default function Dashboard() {
       <section className="card">
         <h2 className="page-title">📊 Dashboard</h2>
         <div className="stat-grid">
-          <div className="stat-card">
-            <strong>Vehicles</strong>
-            <div className="value">{vehicles.length}</div>
-          </div>
-          <div className="stat-card">
-            <strong>Cash-In</strong>
-            <div className="value">Ksh {totalIncome.toFixed(2)}</div>
-          </div>
-          <div className="stat-card">
-            <strong>Reports</strong>
-            <div className="value">{reports.length}</div>
-          </div>
+          <div className="stat-card"><strong>Vehicles</strong><div className="value">{vehicles.length}</div></div>
+          <div className="stat-card"><strong>Income (Ksh)</strong><div className="value">{income.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Expenses (Ksh)</strong><div className="value">{expense.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Net (Ksh)</strong><div className="value">{net.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Reports</strong><div className="value">{reports.length}</div></div>
         </div>
         <div className="form-actions">
           <Link className="btn" to="/wash">🚿 New Wash Entry</Link>
@@ -48,9 +39,11 @@ export default function Dashboard() {
         <h3 className="page-title">📅 Today ({today})</h3>
         <div className="stat-grid">
           <div className="stat-card"><strong>Washes</strong><div className="value">{todayWashes}</div></div>
-          <div className="stat-card"><strong>Income (Ksh)</strong><div className="value">{todayIncome.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Income (Ksh)</strong><div className="value">{todayTotals.income.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Expenses (Ksh)</strong><div className="value">{todayTotals.expense.toFixed(2)}</div></div>
+          <div className="stat-card"><strong>Net (Ksh)</strong><div className="value">{todayTotals.net.toFixed(2)}</div></div>
         </div>
-        <Link to="/summary" style={{ fontWeight: 600 }}>Open full daily summary →</Link>
+        <Link to="/summary" style={{ fontWeight: 600 }}>Open full income statement →</Link>
       </section>
 
       <div style={{ textAlign: "right" }}>

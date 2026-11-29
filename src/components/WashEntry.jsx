@@ -26,12 +26,21 @@ export default function WashEntry() {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (!plate || !model || !amount || isNaN(Number(amount))) {
-      alert("Number plate, model and payment (Ksh) are required");
+    const value = Math.abs(Number(amount) || 0);
+    if (!plate || !model || value <= 0) {
+      alert("Number plate, model and a payment greater than zero (Ksh) are required");
       return;
     }
 
-    // 1️⃣ Vehicle / car entry
+    // 1️⃣ Payment received (income in Ksh) – create the transaction first
+    const transactionId = addCashflowTx({
+      type: "income",
+      amount: value,
+      description: `${service} – ${model} ${plate.toUpperCase()}`,
+      category: "Wash Services",
+    });
+
+    // 2️⃣ Vehicle / car entry, linked to the exact payment
     const vehicleId = addVehicle("admin", {
       model,
       type: model,
@@ -39,15 +48,9 @@ export default function WashEntry() {
       color: "",
       lastWash: new Date().toISOString().split("T")[0],
       image: preview || null,
-      payment: Number(amount),
+      payment: value,
       service,
-    });
-
-    // 2️⃣ Payment received (income in Ksh)
-    addCashflowTx({
-      type: "income",
-      amount,
-      description: `${service} – ${model} ${plate.toUpperCase()}`,
+      transactionId,
     });
 
     // 3️⃣ Image + note report for the wash
@@ -56,7 +59,7 @@ export default function WashEntry() {
       imageBase64: preview || null,
     });
 
-    setDone(`${plate.toUpperCase()} recorded – Ksh ${Number(amount).toFixed(2)} received.`);
+    setDone(`${plate.toUpperCase()} recorded – Ksh ${value.toFixed(2)} received.`);
     setLastReceipt(vehicleId);
     setPlate(""); setModel(""); setAmount(""); setNote(""); setPreview("");
   };
@@ -87,7 +90,7 @@ export default function WashEntry() {
         <input id="amount" className="input" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 500" required />
 
         <label htmlFor="wash-image">Upload Image</label>
-        <input id="wash-image" className="input" type="file" accept="image/*" onChange={handleFile} />
+        <input id="wash-image" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />
         {preview && <img src={preview} alt="vehicle preview" style={{ width: 110, marginTop: ".5rem", borderRadius: 10 }} />}
 
         <label htmlFor="note">Note (optional)</label>
