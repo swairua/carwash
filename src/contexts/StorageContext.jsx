@@ -132,6 +132,27 @@ export const StorageProvider = ({ children }) => {
     });
   };
 
+  const importState = (incoming) => {
+    if (!incoming || typeof incoming !== "object") return false;
+    setState({
+      users:
+        incoming.users && typeof incoming.users === "object" && Object.keys(incoming.users).length
+          ? incoming.users
+          : { admin: { password: "1234", role: "admin" } },
+      vehicles: incoming.vehicles && typeof incoming.vehicles === "object" ? incoming.vehicles : {},
+      cashflow: {
+        transactions: Array.isArray(incoming.cashflow?.transactions)
+          ? incoming.cashflow.transactions
+          : [],
+      },
+      imagesReports:
+        incoming.imagesReports && typeof incoming.imagesReports === "object"
+          ? incoming.imagesReports
+          : {},
+    });
+    return true;
+  };
+
   return (
     <StorageContext.Provider
       value={{
@@ -148,6 +169,7 @@ export const StorageProvider = ({ children }) => {
         addUser,
         deleteUser,
         resetAll,
+        importState,
       }}
     >
       {children}
