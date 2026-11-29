@@ -1,5 +1,6 @@
 import React from "react";
 import { useStorage } from "../contexts/StorageContext";
+import { Link } from "react-router-dom";
 
 export default function ReportList() {
   const { getReports, deleteImageReport } = useStorage();
@@ -33,7 +34,7 @@ export default function ReportList() {
           })}
         </ul>
       )}
-      <p style={{ marginTop: "1rem", textAlign: "right" }}><a href="#">↩️ Back to Dashboard</a></p>
+      <p style={{ marginTop: "1rem", textAlign: "right" }}><Link to="/dashboard">↩️ Back to Dashboard</Link></p>
     </section>
   );
 }

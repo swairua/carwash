@@ -6,7 +6,8 @@ export default function ReportForm() {
   const [note, setNote] = useState("");
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
-  const { addImageReport } = useStorage();
+  const { addImageReport, getVehicles } = useStorage();
+  const vehicles = getVehicles();
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -28,6 +29,9 @@ export default function ReportForm() {
         Vehicle:
         <select name="vehicleId" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
           <option value="">— pick a vehicle —</option>
+          {vehicles.map((v) => (
+            <option key={v.id} value={v.id}>{v.plate} ({v.type})</option>
+          ))}
         </select>
       </label>
       <br />

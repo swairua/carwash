@@ -11,13 +11,16 @@ import CashFlowForm from "./components/CashFlowForm";
 import CashFlowList from "./components/CashFlowList";
 import ReportForm from "./components/ReportForm";
 import ReportList from "./components/ReportList";
+import AdminDashboard from "./components/AdminDashboard";
+import NavBar from "./components/NavBar";
 
 function App() {
   return (
-    <>
-      <AuthProvider>
-        <StorageProvider>
-          <Router>
+    <AuthProvider>
+      <StorageProvider>
+        <Router>
+          <NavBar />
+          <Routes>
             <Route path="/" element={<LoginForm />} />
             <Route
               path="/dashboard"
@@ -31,9 +34,11 @@ function App() {
               path="/vehicles"
               element={
                 <PrivateRoute>
-                  <VehicleForm />
-                  <hr />
-                  <VehicleList />
+                  <>
+                    <VehicleForm />
+                    <hr />
+                    <VehicleList />
+                  </>
                 </PrivateRoute>
               }
             />
@@ -41,9 +46,11 @@ function App() {
               path="/cashflow"
               element={
                 <PrivateRoute>
-                  <CashFlowForm />
-                  <hr />
-                  <CashFlowList />
+                  <>
+                    <CashFlowForm />
+                    <hr />
+                    <CashFlowList />
+                  </>
                 </PrivateRoute>
               }
             />
@@ -51,17 +58,27 @@ function App() {
               path="/reports"
               element={
                 <PrivateRoute>
-                  <ReportForm />
-                  <hr />
-                  <ReportList />
+                  <>
+                    <ReportForm />
+                    <hr />
+                    <ReportList />
+                  </>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <PrivateRoute>
+                  <AdminDashboard />
                 </PrivateRoute>
               }
             />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Router>
-        </StorageProvider>
-      </AuthProvider>
-    </>
+          </Routes>
+        </Router>
+      </StorageProvider>
+    </AuthProvider>
   );
 }
 

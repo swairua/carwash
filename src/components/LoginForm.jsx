@@ -1,16 +1,19 @@
 import React, { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function LoginForm() {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("1234");
   const { login } = useAuth();
+  const navigate = useNavigate();
   const onSubmit = (e) => {
     e.preventDefault();
     const ok = login(username, password);
     if (!ok) {
       alert("Invalid credentials – try `admin` / `1234`");
+    } else {
+      navigate("/dashboard", { replace: true });
     }
   };
   return (
@@ -35,8 +38,8 @@ export default function LoginForm() {
         </label>
         <button type="submit" style={{ width: "100%", marginTop: "1rem" }}>Sign In</button>
       </form>
-      <p style={{ marginTop: "1rem", textAlign: "center" }}>
-        <Link to="/reset">Reset data</Link> (demo only)
+      <p style={{ marginTop: "1rem", textAlign: "center", fontSize: "0.9rem", color: "#666" }}>
+        Demo credentials: admin / 1234
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 import React from "react";
 import { useStorage } from "../contexts/StorageContext";
+import { Link } from "react-router-dom";
 
 export default function Dashboard() {
   const {
@@ -52,7 +53,7 @@ export default function Dashboard() {
       </button>
 
       <div style={{ marginTop: "1rem" }}>
-        <a href="#vehicles">Manage Vehicles</a> | <a href="#cashflow">Cash‑Flow</a> | <a href="#reports">Image Reports</a>
+        <Link to="/vehicles">Manage Vehicles</Link> | <Link to="/cashflow">Cash‑Flow</Link> | <Link to="/reports">Image Reports</Link>
       </div>
     </section>
   );
