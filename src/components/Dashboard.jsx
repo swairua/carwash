@@ -1,10 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import { useAuth } from "../contexts/AuthContext";
 import { todayISO, totals } from "../utils/finance";
 
 export default function Dashboard() {
   const { getVehicles, getCashflow, getReports, resetAll } = useStorage();
+  const { user } = useAuth();
 
   const vehicles = getVehicles();
   const transactions = getCashflow().transactions;
@@ -46,9 +48,11 @@ export default function Dashboard() {
         <Link to="/summary" style={{ fontWeight: 600 }}>Open full income statement →</Link>
       </section>
 
-      <div style={{ textAlign: "right" }}>
-        <button className="btn danger small" onClick={resetAll}>🔄 Reset All Data</button>
-      </div>
+      {user?.role === "admin" && (
+        <div style={{ textAlign: "right" }}>
+          <button className="btn danger small" onClick={resetAll}>🔄 Reset All Data</button>
+        </div>
+      )}
     </main>
   );
 }

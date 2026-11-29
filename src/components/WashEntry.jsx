@@ -1,34 +1,56 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import { compressImage } from "../utils/image";
+import { todayISO } from "../utils/finance";
+
+const PRICES = {
+  "Normal Wash": 500,
+  "Premium Wash": 800,
+  "Interior Cleaning": 1200,
+  Detailing: 2000,
+};
 
 export default function WashEntry() {
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
   const [service, setService] = useState("Normal Wash");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState("500");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState("");
   const [done, setDone] = useState("");
   const [lastReceipt, setLastReceipt] = useState("");
-  const { addVehicle, addCashflowTx, addImageReport } = useStorage();
+  const { addVehicle, addCashflowTx, addImageReport, getVehicles } = useStorage();
 
-  const handleFile = (e) => {
+  const chooseService = (next) => {
+    setService(next);
+    setAmount(String(PRICES[next] || ""));
+  };
+
+  const handleFile = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => setPreview(ev.target.result);
-      reader.readAsDataURL(file);
-    } else {
-      setPreview("");
+    if (!file) return setPreview("");
+    try {
+      setPreview(await compressImage(file));
+    } catch {
+      alert("Could not read that image");
     }
   };
 
   const onSubmit = (e) => {
     e.preventDefault();
     const value = Math.abs(Number(amount) || 0);
-    if (!plate || !model || value <= 0) {
+    const cleanPlate = plate.trim().toUpperCase();
+    if (!cleanPlate || !model || value <= 0) {
       alert("Number plate, model and a payment greater than zero (Ksh) are required");
+      return;
+    }
+
+    const today = todayISO();
+    const duplicate = getVehicles().some(
+      (v) => v.plate === cleanPlate && v.lastWash === today
+    );
+    if (duplicate && !window.confirm(`${cleanPlate} already has a wash today. Record another?`)) {
       return;
     }
 
@@ -36,17 +58,18 @@ export default function WashEntry() {
     const transactionId = addCashflowTx({
       type: "income",
       amount: value,
-      description: `${service} – ${model} ${plate.toUpperCase()}`,
+      description: `${service} – ${model} ${cleanPlate}`,
       category: "Wash Services",
+      date: today,
     });
 
     // 2️⃣ Vehicle / car entry, linked to the exact payment
     const vehicleId = addVehicle("admin", {
       model,
       type: model,
-      plate: plate.toUpperCase(),
+      plate: cleanPlate,
       color: "",
-      lastWash: new Date().toISOString().split("T")[0],
+      lastWash: today,
       image: preview || null,
       payment: value,
       service,
@@ -55,13 +78,14 @@ export default function WashEntry() {
 
     // 3️⃣ Image + note report for the wash
     addImageReport(vehicleId, {
-      note: note || `${service} – ${model} ${plate.toUpperCase()}`,
+      note: note || `${service} – ${model} ${cleanPlate}`,
       imageBase64: preview || null,
     });
 
-    setDone(`${plate.toUpperCase()} recorded – Ksh ${value.toFixed(2)} received.`);
+    setDone(`${cleanPlate} recorded – Ksh ${value.toFixed(2)} received.`);
     setLastReceipt(vehicleId);
-    setPlate(""); setModel(""); setAmount(""); setNote(""); setPreview("");
+    setPlate(""); setModel(""); setNote(""); setPreview("");
+    setService("Normal Wash"); setAmount(String(PRICES["Normal Wash"]));
   };
 
   return (
@@ -79,15 +103,12 @@ export default function WashEntry() {
         <input id="model" className="input" value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. Toyota Vitz" required />
 
         <label htmlFor="service">Service</label>
-        <select id="service" className="input" value={service} onChange={(e) => setService(e.target.value)}>
-          <option>Normal Wash</option>
-          <option>Premium Wash</option>
-          <option>Interior Cleaning</option>
-          <option>Detailing</option>
+        <select id="service" className="input" value={service} onChange={(e) => chooseService(e.target.value)}>
+          {Object.keys(PRICES).map((s) => <option key={s}>{s}</option>)}
         </select>
 
         <label htmlFor="amount">Payment (Ksh)</label>
-        <input id="amount" className="input" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 500" required />
+        <input id="amount" className="input" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
 
         <label htmlFor="wash-image">Upload Image</label>
         <input id="wash-image" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />

@@ -1,13 +1,13 @@
 {
   "files": {
     "main.css": "/static/css/main.805a2ca1.css",
-    "main.js": "/static/js/main.803cb159.js",
+    "main.js": "/static/js/main.7fc827fd.js",
     "index.html": "/index.html",
     "main.805a2ca1.css.map": "/static/css/main.805a2ca1.css.map",
-    "main.803cb159.js.map": "/static/js/main.803cb159.js.map"
+    "main.7fc827fd.js.map": "/static/js/main.7fc827fd.js.map"
   },
   "entrypoints": [
     "static/css/main.805a2ca1.css",
-    "static/js/main.803cb159.js"
+    "static/js/main.7fc827fd.js"
   ]
 }

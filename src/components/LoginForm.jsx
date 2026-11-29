@@ -43,7 +43,9 @@ export default function LoginForm() {
         <div className="form-actions">
           <button className="btn block" type="submit">Sign In</button>
         </div>
-        <p className="alert info">Demo credentials: <strong>admin</strong> / <strong>1234</strong></p>
+        <p className="alert info">
+          Demo logins: <strong>admin</strong> / <strong>1234</strong> (full access) &nbsp;·&nbsp; <strong>cashier</strong> / <strong>1000</strong> (no admin)
+        </p>
       </form>
     </main>
   );

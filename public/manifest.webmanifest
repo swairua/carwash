@@ -1,0 +1,12 @@
+{
+  "name": "CarWash Demo",
+  "short_name": "CarWash",
+  "description": "Mobile-first carwash yard demo – vehicles, payments and receipts in JSON.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

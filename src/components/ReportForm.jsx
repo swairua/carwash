@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useStorage } from "../contexts/StorageContext";
+import { compressImage } from "../utils/image";
 
 export default function ReportForm() {
   const [vehicleId, setVehicleId] = useState("");
@@ -8,14 +9,13 @@ export default function ReportForm() {
   const { addImageReport, getVehicles } = useStorage();
   const vehicles = getVehicles();
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => setPreview(ev.target.result);
-      reader.readAsDataURL(file);
-    } else {
-      setPreview("");
+    if (!file) return setPreview("");
+    try {
+      setPreview(await compressImage(file));
+    } catch {
+      alert("Could not read that image");
     }
   };
 

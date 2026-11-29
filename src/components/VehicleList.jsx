@@ -1,16 +1,50 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import { downloadCSV } from "../utils/export";
 
 export default function VehicleList() {
   const { getVehicles, deleteVehicle } = useStorage();
-  const vehicles = getVehicles();
+  const [search, setSearch] = useState("");
+  const all = getVehicles();
+  const q = search.trim().toLowerCase();
+  const vehicles = q
+    ? all.filter((v) =>
+        `${v.plate} ${v.model || v.type} ${v.color || ""}`.toLowerCase().includes(q)
+      )
+    : all;
+
+  const exportCsv = () =>
+    downloadCSV(
+      all.map((v) => ({
+        Plate: v.plate,
+        Model: v.model || v.type,
+        Color: v.color || "",
+        Service: v.service || "Normal Wash",
+        PaymentKsh: Number(v.payment || 0).toFixed(2),
+        LastWash: v.lastWash,
+      })),
+      "carwash-vehicles.csv"
+    );
 
   return (
     <section className="card">
-      <h3 className="page-title">🚗 Vehicle Registry</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+        <h3 className="page-title">🚗 Vehicle Registry</h3>
+        <button className="btn small secondary" onClick={exportCsv}>⬇️ CSV</button>
+      </div>
+
+      <label htmlFor="veh-search">Search plate / model / colour</label>
+      <input
+        id="veh-search"
+        className="input"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="e.g. KCA or Vitz"
+      />
+
       {vehicles.length === 0 ? (
-        <p>No vehicles yet. Record a wash to add one.</p>
+        <p>No vehicles match. Record a wash to add one.</p>
       ) : (
         <ul className="item-list">
           {vehicles.map((v) => (

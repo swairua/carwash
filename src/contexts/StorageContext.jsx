@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { loadState, saveState, generateId } from "../utils/storage";
+import { loadState, saveState, generateId, defaultUsers } from "../utils/storage";
 import { asPositive, todayISO } from "../utils/finance";
 import { readHashState } from "../utils/syncLink";
 
@@ -13,7 +13,7 @@ export const StorageProvider = ({ children }) => {
         users:
           fromLink.users && typeof fromLink.users === "object" && Object.keys(fromLink.users).length
             ? fromLink.users
-            : { admin: { password: "1234", role: "admin" } },
+            : defaultUsers(),
         vehicles:
           fromLink.vehicles && typeof fromLink.vehicles === "object" ? fromLink.vehicles : {},
         cashflow: {
@@ -148,7 +148,7 @@ export const StorageProvider = ({ children }) => {
 
   const resetAll = () => {
     setState({
-      users: { admin: { password: "1234", role: "admin" } },
+      users: defaultUsers(),
       vehicles: {},
       cashflow: { transactions: [] },
       imagesReports: {},
@@ -161,7 +161,7 @@ export const StorageProvider = ({ children }) => {
       users:
         incoming.users && typeof incoming.users === "object" && Object.keys(incoming.users).length
           ? incoming.users
-          : { admin: { password: "1234", role: "admin" } },
+          : defaultUsers(),
       vehicles: incoming.vehicles && typeof incoming.vehicles === "object" ? incoming.vehicles : {},
       cashflow: {
         transactions: Array.isArray(incoming.cashflow?.transactions)

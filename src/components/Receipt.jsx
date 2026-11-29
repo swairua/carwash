@@ -56,6 +56,24 @@ export default function Receipt() {
 
         <div className="form-actions no-print">
           <button className="btn" onClick={() => window.print()}>🖨️ Print Receipt</button>
+          <button
+            className="btn secondary"
+            onClick={async () => {
+              const text = `${vehicle.plate} – ${vehicle.model || vehicle.type} – ${vehicle.service || "Normal Wash"} – Ksh ${Number(amount).toFixed(2)}`;
+              try {
+                if (navigator.share) {
+                  await navigator.share({ title: "CarWash Receipt", text, url: window.location.href });
+                } else {
+                  await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+                  alert("Receipt details and link copied to clipboard.");
+                }
+              } catch {
+                /* user cancelled */
+              }
+            }}
+          >
+            📤 Share
+          </button>
           <Link className="btn secondary" to="/vehicles">Back</Link>
         </div>
       </section>

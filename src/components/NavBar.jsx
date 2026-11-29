@@ -6,10 +6,11 @@ const PAGES = [
   { to: "/wash", label: "Wash Entry", icon: "🚿" },
   { to: "/dashboard", label: "Dashboard", icon: "📊" },
   { to: "/summary", label: "Daily Summary", icon: "📅" },
+  { to: "/closing", label: "Closing Sheet", icon: "🔒" },
   { to: "/vehicles", label: "Vehicles", icon: "🚗" },
   { to: "/cashflow", label: "Cash-Flow", icon: "💰" },
   { to: "/reports", label: "Reports", icon: "🖼️" },
-  { to: "/admin", label: "Admin", icon: "🛡️" },
+  { to: "/admin", label: "Admin", icon: "🛡️", adminOnly: true },
 ];
 
 export default function NavBar() {
@@ -23,7 +24,9 @@ export default function NavBar() {
     setOpen(false);
   }, [location.pathname]);
 
-  const pages = user ? PAGES : [];
+  const pages = user
+    ? PAGES.filter((p) => !p.adminOnly || user.role === "admin")
+    : [];
 
   const handleLogout = () => {
     logout();

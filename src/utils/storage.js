@@ -1,17 +1,22 @@
 export const STORAGE_KEY = "carwash-demo";
 
+export const defaultUsers = () => ({
+  admin: { password: "1234", role: "admin" },
+  cashier: { password: "1000", role: "cashier" },
+});
+
 export function loadState() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     const parsed = JSON.parse(raw);
     // make sure older demo data still has the default admin user
     if (!parsed.users || Object.keys(parsed.users).length === 0) {
-      parsed.users = { admin: { password: "1234", role: "admin" } };
+      parsed.users = defaultUsers();
     }
     return parsed;
   }
   return {
-    users: { admin: { password: "1234", role: "admin" } },
+    users: defaultUsers(),
     vehicles: {},
     cashflow: { transactions: [] },
     imagesReports: {},

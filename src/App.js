@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-d
 import { AuthProvider } from "./contexts/AuthContext";
 import { StorageProvider } from "./contexts/StorageContext";
 import PrivateRoute from "./routes/privateRoute";
+import AdminRoute from "./routes/adminRoute";
 import LoginForm from "./components/LoginForm";
 import Dashboard from "./components/Dashboard";
 import VehicleForm from "./components/VehicleForm";
@@ -15,6 +16,7 @@ import AdminDashboard from "./components/AdminDashboard";
 import WashEntry from "./components/WashEntry";
 import Receipt from "./components/Receipt";
 import DailySummary from "./components/DailySummary";
+import DailyClosing from "./components/DailyClosing";
 import NavBar from "./components/NavBar";
 
 function App() {
@@ -47,6 +49,14 @@ function App() {
               element={
                 <PrivateRoute>
                   <DailySummary />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/closing"
+              element={
+                <PrivateRoute>
+                  <DailyClosing />
                 </PrivateRoute>
               }
             />
@@ -97,9 +107,9 @@ function App() {
             <Route
               path="/admin"
               element={
-                <PrivateRoute>
+                <AdminRoute>
                   <AdminDashboard />
-                </PrivateRoute>
+                </AdminRoute>
               }
             />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
