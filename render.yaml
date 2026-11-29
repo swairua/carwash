@@ -1,12 +1,13 @@
-# Render Blueprint for a static React SPA.
-# The rewrite sends every unknown path to index.html so React Router can
-# resolve it instead of Render returning a 404 on refresh/direct links.
+# Render Blueprint for the existing static site `carwash-768y`.
+# Sync this Blueprint in Render (or apply the same rule in the Dashboard):
+# Source /*  ->  Destination /index.html  ->  Action Rewrite.
 services:
   - type: web
-    name: carwash
-    env: static
+    name: carwash-768y
+    runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
+    autoDeployTrigger: commit
     routes:
       - type: rewrite
         source: /*
