@@ -20,6 +20,7 @@ import DailyClosing from "./components/DailyClosing";
 import NavBar from "./components/NavBar";
 
 function App() {
+  // Render SPA redirect fix: rewrites unknown paths to /index.html for React Router
   return (
     <AuthProvider>
       <StorageProvider>
