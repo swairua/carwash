@@ -127,7 +127,7 @@ export const StorageProvider = ({ children }) => {
     return () => clearTimeout(pushTimer.current);
   }, [state]);
 
-  const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId }) => {
+  const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId, paymentMethod, paymentReference }) => {
     const id = generateId();
     setState((s) => ({
       ...s,
@@ -143,6 +143,8 @@ export const StorageProvider = ({ children }) => {
           lastWash: lastWash || new Date().toISOString().split("T")[0],
           image: image || null,
           payment: asPositive(payment),
+          paymentMethod: paymentMethod || "Cash",
+          paymentReference: paymentReference || "",
           service: service || "",
           transactionId: transactionId || null,
         },
@@ -162,7 +164,7 @@ export const StorageProvider = ({ children }) => {
 
   const getVehicles = () => Object.values(state.vehicles);
 
-  const addCashflowTx = ({ type, amount, description, date, category }) => {
+  const addCashflowTx = ({ type, amount, description, date, category, paymentMethod, paymentReference }) => {
     const id = generateId();
     setState((s) => ({
       ...s,
@@ -177,6 +179,8 @@ export const StorageProvider = ({ children }) => {
             amount: asPositive(amount),
             description: description || (type === "expense" ? "Expense" : "Income"),
             category: category || (type === "expense" ? "Other" : "Other Income"),
+            paymentMethod: paymentMethod || "Cash",
+            paymentReference: paymentReference || "",
           },
         ],
       },

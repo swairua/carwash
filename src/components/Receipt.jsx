@@ -25,6 +25,8 @@ export default function Receipt() {
       (t) => t.description && t.description.includes(vehicle.plate)
     );
   const amount = tx ? Math.abs(Number(tx.amount) || 0) : Number(vehicle.payment || 0);
+  const method = tx?.paymentMethod || vehicle.paymentMethod || "Cash";
+  const reference = tx?.paymentReference || vehicle.paymentReference || "";
 
   return (
     <div className="container">
@@ -42,6 +44,8 @@ export default function Receipt() {
             <tr><td data-label="Model"><strong>Model</strong></td><td>{vehicle.model || vehicle.type}</td></tr>
             <tr><td data-label="Service"><strong>Service</strong></td><td>{vehicle.service || "Normal Wash"}</td></tr>
             <tr><td data-label="Amount"><strong>Amount Paid</strong></td><td>Ksh {Number(amount).toFixed(2)}</td></tr>
+            <tr><td data-label="Mode"><strong>Mode of Payment</strong></td><td>{method}</td></tr>
+            <tr><td data-label="Reference"><strong>Payment Reference</strong></td><td>{reference || "—"}</td></tr>
           </tbody>
         </table>
 
@@ -59,7 +63,7 @@ export default function Receipt() {
           <button
             className="btn secondary"
             onClick={async () => {
-              const text = `${vehicle.plate} – ${vehicle.model || vehicle.type} – ${vehicle.service || "Normal Wash"} – Ksh ${Number(amount).toFixed(2)}`;
+              const text = `${vehicle.plate} – ${vehicle.model || vehicle.type} – ${vehicle.service || "Normal Wash"} – Ksh ${Number(amount).toFixed(2)} – ${method}${reference ? ` (Ref: ${reference})` : ""}`;
               try {
                 if (navigator.share) {
                   await navigator.share({ title: "CarWash Receipt", text, url: window.location.href });

@@ -101,7 +101,10 @@ export default function DailySummary() {
               <li key={t.id}>
                 <div className="grow">
                   <strong>{t.type === "income" ? "+" : "−"} Ksh {asPositive(t.amount).toFixed(2)}</strong><br />
-                  <span style={{ color: "var(--muted)" }}>{t.description} · {t.category || "Other"}</span>
+                  <span style={{ color: "var(--muted)" }}>
+                    {t.description} · {t.category || "Other"} · {t.paymentMethod || "Cash"}
+                    {t.paymentReference ? ` · Ref: ${t.paymentReference}` : ""}
+                  </span>
                 </div>
                 <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>{t.date}</span>
               </li>

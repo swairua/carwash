@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
 import { compressImage } from "../utils/image";
-import { todayISO } from "../utils/finance";
+import { todayISO, PAYMENT_MODES } from "../utils/finance";
 
 const PRICES = {
   "Normal Wash": 500,
@@ -16,6 +16,8 @@ export default function WashEntry() {
   const [model, setModel] = useState("");
   const [service, setService] = useState("Normal Wash");
   const [amount, setAmount] = useState("500");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [paymentReference, setPaymentReference] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState("");
   const [done, setDone] = useState("");
@@ -45,6 +47,10 @@ export default function WashEntry() {
       alert("Number plate, model and a payment greater than zero (Ksh) are required");
       return;
     }
+    if (paymentMethod !== "Cash" && !paymentReference.trim()) {
+      alert(`A payment reference is required for ${paymentMethod}`);
+      return;
+    }
 
     const today = todayISO();
     const duplicate = getVehicles().some(
@@ -61,6 +67,8 @@ export default function WashEntry() {
       description: `${service} – ${model} ${cleanPlate}`,
       category: "Wash Services",
       date: today,
+      paymentMethod,
+      paymentReference: paymentReference.trim(),
     });
 
     // 2️⃣ Vehicle / car entry, linked to the exact payment
@@ -72,6 +80,8 @@ export default function WashEntry() {
       lastWash: today,
       image: preview || null,
       payment: value,
+      paymentMethod,
+      paymentReference: paymentReference.trim(),
       service,
       transactionId,
     });
@@ -85,6 +95,7 @@ export default function WashEntry() {
     setDone(`${cleanPlate} recorded – Ksh ${value.toFixed(2)} received.`);
     setLastReceipt(vehicleId);
     setPlate(""); setModel(""); setNote(""); setPreview("");
+    setPaymentMethod("Cash"); setPaymentReference("");
     setService("Normal Wash"); setAmount(String(PRICES["Normal Wash"]));
   };
 
@@ -109,6 +120,23 @@ export default function WashEntry() {
 
         <label htmlFor="amount">Payment (Ksh)</label>
         <input id="amount" className="input" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+
+        <label htmlFor="payment-method">Mode of Payment</label>
+        <select id="payment-method" className="input" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+          {PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}
+        </select>
+
+        <label htmlFor="payment-reference">
+          Payment Reference {paymentMethod !== "Cash" ? <span style={{ color: "var(--danger)" }}>*</span> : "(optional for cash)"}
+        </label>
+        <input
+          id="payment-reference"
+          className="input"
+          value={paymentReference}
+          onChange={(e) => setPaymentReference(e.target.value)}
+          placeholder={paymentMethod === "M-Pesa" ? "e.g. QL7X2AB9CD" : paymentMethod === "Bank" ? "e.g. TRX-889120" : "e.g. Receipt 012"}
+          required={paymentMethod !== "Cash"}
+        />
 
         <label htmlFor="wash-image">Upload Image</label>
         <input id="wash-image" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />

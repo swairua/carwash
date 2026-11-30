@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useStorage } from "../contexts/StorageContext";
-import { asPositive, todayISO } from "../utils/finance";
+import { asPositive, todayISO, PAYMENT_MODES } from "../utils/finance";
 
 const INCOME_CATEGORIES = ["Wash Services", "Other Income"];
 const EXPENSE_CATEGORIES = ["Supplies", "Utilities", "Salaries", "Rent", "Maintenance", "Other"];
@@ -11,6 +11,8 @@ export default function CashFlowForm() {
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(todayISO());
   const [category, setCategory] = useState("Wash Services");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [paymentReference, setPaymentReference] = useState("");
   const { addCashflowTx } = useStorage();
 
   const chooseType = (next) => {
@@ -22,8 +24,14 @@ export default function CashFlowForm() {
     e.preventDefault();
     const value = asPositive(amount);
     if (value <= 0) return alert("Enter an amount greater than zero");
-    addCashflowTx({ type, amount: value, description, date, category });
-    setAmount(""); setDescription("");
+    if (paymentMethod !== "Cash" && !paymentReference.trim()) {
+      return alert(`A payment reference is required for ${paymentMethod}`);
+    }
+    addCashflowTx({
+      type, amount: value, description, date, category,
+      paymentMethod, paymentReference: paymentReference.trim(),
+    });
+    setAmount(""); setDescription(""); setPaymentReference("");
   };
 
   return (
@@ -43,6 +51,14 @@ export default function CashFlowForm() {
 
       <label htmlFor="amount">Amount (Ksh)</label>
       <input id="amount" className="input" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+
+      <label htmlFor="cf-method">Mode of Payment</label>
+      <select id="cf-method" className="input" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+        {PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}
+      </select>
+
+      <label htmlFor="cf-ref">Payment Reference {paymentMethod !== "Cash" ? "*" : "(optional)"}</label>
+      <input id="cf-ref" className="input" value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} required={paymentMethod !== "Cash"} />
 
       <label htmlFor="category">Category</label>
       <select id="category" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>

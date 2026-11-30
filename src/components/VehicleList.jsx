@@ -10,7 +10,7 @@ export default function VehicleList() {
   const q = search.trim().toLowerCase();
   const vehicles = q
     ? all.filter((v) =>
-        `${v.plate} ${v.model || v.type} ${v.color || ""}`.toLowerCase().includes(q)
+        `${v.plate} ${v.model || v.type} ${v.color || ""} ${v.paymentMethod || ""} ${v.paymentReference || ""}`.toLowerCase().includes(q)
       )
     : all;
 
@@ -22,6 +22,8 @@ export default function VehicleList() {
         Color: v.color || "",
         Service: v.service || "Normal Wash",
         PaymentKsh: Number(v.payment || 0).toFixed(2),
+        PaymentMode: v.paymentMethod || "Cash",
+        PaymentReference: v.paymentReference || "",
         LastWash: v.lastWash,
       })),
       "carwash-vehicles.csv"
@@ -58,6 +60,10 @@ export default function VehicleList() {
                 <br />
                 <span style={{ color: "var(--primary-dark)", fontWeight: 700 }}>
                   Ksh {Number(v.payment || 0).toFixed(2)} · {v.service || "Normal Wash"}
+                </span>
+                <br />
+                <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>
+                  {v.paymentMethod || "Cash"}{v.paymentReference ? ` · Ref: ${v.paymentReference}` : ""}
                 </span>
               </div>
               <div style={{ display: "flex", gap: ".4rem", flexWrap: "wrap" }}>

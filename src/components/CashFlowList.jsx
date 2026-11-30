@@ -18,7 +18,7 @@ export default function CashFlowList() {
   const transactions = all.filter((t) => {
     if (type !== "all" && t.type !== type) return false;
     if (category !== "all" && (t.category || "Other") !== category) return false;
-    if (q && !`${t.description} ${t.date} ${t.category || ""}`.toLowerCase().includes(q)) return false;
+    if (q && !`${t.description} ${t.date} ${t.category || ""} ${t.paymentMethod || ""} ${t.paymentReference || ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
   const { income, expense, net } = totals(all);
@@ -30,6 +30,8 @@ export default function CashFlowList() {
         Type: t.type,
         Category: t.category || "Other",
         AmountKsh: signedAmount(t).toFixed(2),
+        PaymentMode: t.paymentMethod || "Cash",
+        PaymentReference: t.paymentReference || "",
         Description: t.description,
       })),
       "carwash-cashflow.csv"
@@ -74,13 +76,15 @@ export default function CashFlowList() {
         <p>No transactions match.</p>
       ) : (
         <table className="table">
-          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Description</th><th></th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Mode</th><th>Reference</th><th>Amount</th><th>Description</th><th></th></tr></thead>
           <tbody>
             {transactions.map((t) => (
               <tr key={t.id}>
                 <td data-label="Date">{t.date}</td>
                 <td data-label="Type">{t.type === "income" ? "Income" : "Expense"}</td>
                 <td data-label="Category">{t.category || "Other"}</td>
+                <td data-label="Mode">{t.paymentMethod || "Cash"}</td>
+                <td data-label="Reference">{t.paymentReference || "—"}</td>
                 <td data-label="Amount">
                   {signedAmount(t) >= 0 ? "+" : "−"}Ksh {Math.abs(signedAmount(t)).toFixed(2)}
                 </td>

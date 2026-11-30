@@ -1,5 +1,7 @@
 export const todayISO = () => new Date().toISOString().split("T")[0];
 
+export const PAYMENT_MODES = ["Cash", "M-Pesa", "Bank"];
+
 export const asPositive = (amount) => Math.abs(Number(amount) || 0);
 
 // Every transaction is stored as a positive amount with a type.
