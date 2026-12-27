@@ -36,7 +36,7 @@ const isDefaultDemoUser = (email) => {
 const demoRoleForEmail = (email) => {
   if (email === "admin@carwash.com") return "super_admin";
   if (email === "cashier@carwash.com") return "cashier";
-  if (email === "homeowner@carwash.com") return "home_owner";
+  if (email === "homeowner@carwash.com") return "customer";
   if (email === "carwash@carwash.com") return "admin"; // Car Wash only tenant admin
   if (email === "carpet@carwash.com") return "admin"; // Carpet only tenant admin
   return null;

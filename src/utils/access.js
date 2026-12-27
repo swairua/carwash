@@ -1,8 +1,9 @@
-export const ROLES = {
+﻿export const ROLES = {
   SUPER_ADMIN: "super_admin",
   ADMIN: "admin",
   CASHIER: "cashier",
-  HOME_OWNER: "home_owner",
+  CUSTOMER: "customer",
+  HOME_OWNER: "customer", // backward compat
   USER: "user",
 };
 
@@ -10,11 +11,11 @@ export const ROLE_LABELS = {
   [ROLES.SUPER_ADMIN]: "Super Admin",
   [ROLES.ADMIN]: "Admin",
   [ROLES.CASHIER]: "Cashier",
-  [ROLES.HOME_OWNER]: "Home Owner",
+  [ROLES.CUSTOMER]: "Customer",
   [ROLES.USER]: "User",
 };
 
-export const ROLE_OPTIONS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.CASHIER, ROLES.HOME_OWNER, ROLES.USER];
+export const ROLE_OPTIONS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.CASHIER, ROLES.CUSTOMER, ROLES.USER];
 
 export const PERMISSIONS = {
   DASHBOARD_VIEW: "dashboard.view",
@@ -63,7 +64,12 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     PERMISSIONS.CARPET_VIEW,
     PERMISSIONS.CARPET_MANAGE,
   ],
-  [ROLES.HOME_OWNER]: [
+  [ROLES.CUSTOMER]: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.WASH_USE,
+    PERMISSIONS.VEHICLES_VIEW,
+    PERMISSIONS.RECEIPTS_VIEW,
+    PERMISSIONS.REPORTS_VIEW,
     PERMISSIONS.CARPET_VIEW,
     PERMISSIONS.CARPET_CREATE,
     PERMISSIONS.CARPET_NOTIFY,
@@ -104,7 +110,8 @@ export function normalizeRole(role) {
   if (r === "superadmin" || r === "super_admin" || r === "super-admin") return ROLES.SUPER_ADMIN;
   if (r === "admin") return ROLES.ADMIN;
   if (r === "cashier") return ROLES.CASHIER;
-  if (r === "homeowner" || r === "home_owner" || r === "owner") return ROLES.HOME_OWNER;
+  if (r === "customer") return ROLES.CUSTOMER;
+  if (r === "homeowner" || r === "home_owner" || r === "owner") return ROLES.CUSTOMER;
   return r;
 }
 
@@ -159,3 +166,4 @@ export function canAccessPath(role, path, accessControl) {
   if (!rule) return true;
   return hasPermission(role, rule.permission, accessControl);
 }
+

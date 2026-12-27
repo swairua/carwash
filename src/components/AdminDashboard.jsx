@@ -77,7 +77,7 @@ export default function AdminDashboard() {
     return list.filter(([name, data]) => {
       const sameName = String(name || "").toLowerCase() === myName;
       const sameTenant = myTenantId && (data?.tenant?.id === myTenantId || data?.tenantId === myTenantId);
-      const isCustomer = (data?.role || "") === "home_owner";
+      const isCustomer = ['home_owner','customer'].includes(data?.role || '');
       // Tenant admin sees own account and tenant customers/records; super admin sees all.
       return sameName || (myTenantId ? (sameTenant || isCustomer) : isCustomer);
     });
@@ -360,5 +360,6 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
 
 

@@ -43,10 +43,11 @@ export default function LoginForm() {
           <button className="btn block" type="submit">Sign In</button>
         </div>
                 <p className="alert info">
-          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> (Car Wash Cashier) · <strong>carwash</strong> / <strong>123456</strong> (Car Wash Tenant Admin) · <strong>carpet</strong> / <strong>123456</strong> (Carpet Tenant Admin) · <strong>homeowner</strong> / <strong>123456</strong> (Home Owner / Carpet Customer).
+          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> (Car Wash Cashier) · <strong>carwash</strong> / <strong>123456</strong> (Car Wash Tenant Admin) · <strong>carpet</strong> / <strong>123456</strong> (Carpet Tenant Admin) · <strong>homeowner</strong> / <strong>123456</strong> (Customer (Car Wash/Carpet)).
         </p>
       </form>
     </main>
   );
 }
+
 
