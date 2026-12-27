@@ -174,7 +174,16 @@ export default function WashEntry() {
         />
 
         <label htmlFor="wash-image">Upload Image (optional for subsequent washes)</label>
-        <input id="wash-image" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />
+        <div style={{display:"flex", gap:".75rem", flexWrap:"wrap"}}>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="wash-image">📁 Upload Image (optional for subsequent washes) (File)</label>
+            <input id="wash-image" className="input" type="file" accept="image/*" onChange={handleFile} aria-label="wash-image (File)" />
+          </div>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="wash-image-camera">📷 Upload Image (optional for subsequent washes) (Camera)</label>
+            <input id="wash-image-camera" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} aria-label="wash-image (Camera)" />
+          </div>
+        </div>
         {preview && <img src={preview} alt="vehicle preview" style={{ width: 110, marginTop: ".5rem", borderRadius: 10 }} />}
         <label style={{ display: "flex", alignItems: "center", gap: ".5rem", marginTop: ".5rem", fontSize: ".9rem", color: "var(--muted)" }}>
           <input type="checkbox" checked={skipPhoto} onChange={(e) => { setSkipPhoto(e.target.checked); setPhotoConfirmed(e.target.checked); if (e.target.checked) setPreview(""); }} />

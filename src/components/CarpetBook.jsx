@@ -142,7 +142,16 @@ export default function CarpetBook() {
 
         <form onSubmit={onSubmit}>
           <label htmlFor="c-image">Carpet Photo (optional for repeat bookings)</label>
-          <input id="c-image" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />
+          <div style={{display:"flex", gap:".75rem", flexWrap:"wrap"}}>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="c-image">📁 Carpet Photo (optional for repeat bookings) (File)</label>
+            <input id="c-image" className="input" type="file" accept="image/*" onChange={handleFile} aria-label="c-image (File)" />
+          </div>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="c-image-camera">📷 Carpet Photo (optional for repeat bookings) (Camera)</label>
+            <input id="c-image-camera" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} aria-label="c-image (Camera)" />
+          </div>
+        </div>
           {image && <img src={image} alt="Carpet preview" style={{ maxWidth: 180, borderRadius: 8, marginTop: ".5rem" }} />}
           <label style={{ display: "flex", alignItems: "center", gap: ".5rem", marginTop: ".5rem", fontSize: ".9rem", color: "var(--muted)" }}>
             <input type="checkbox" checked={skipPhoto} onChange={(e) => { setSkipPhoto(e.target.checked); setPhotoConfirmed(e.target.checked); if (e.target.checked) setImage(null); }} />

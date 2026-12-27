@@ -66,7 +66,16 @@ export default function VehicleForm() {
       <label htmlFor="vref">Payment Reference {paymentMethod !== "Cash" ? "*" : "(optional)"}</label>
       <input id="vref" className="input" value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} required={paymentMethod !== "Cash"} />
       <label htmlFor="vfile">Image</label>
-      <input id="vfile" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} />
+      <div style={{display:"flex", gap:".75rem", flexWrap:"wrap"}}>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="vfile">📁 Image (File)</label>
+            <input id="vfile" className="input" type="file" accept="image/*" onChange={handleFile} aria-label="vfile (File)" />
+          </div>
+          <div style={{flex:"1 1 180px"}}>
+            <label htmlFor="vfile-camera">📷 Image (Camera)</label>
+            <input id="vfile-camera" className="input" type="file" accept="image/*" capture="environment" onChange={handleFile} aria-label="vfile (Camera)" />
+          </div>
+        </div>
       {preview && <img src={preview} alt="preview" style={{ width: 80, marginTop: ".5rem", borderRadius: 8 }} />}
       <div className="form-actions">
         <button className="btn" type="submit">Save Vehicle</button>
