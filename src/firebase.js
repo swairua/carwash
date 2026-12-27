@@ -4,14 +4,14 @@ import { getFirestore, collection, addDoc, getDocs, query, orderBy, onSnapshot, 
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 
-// Firebase config from environment variables
+// Firebase config (env vars preferred; fallback keeps deploys working when env isn't injected at build time)
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.REACT_APP_FIREBASE_APP_ID,
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "AIzaSyDtFAm6PVxB-ld9GO9onU44UfkNSHGHlxQ",
+  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || "timelog-b847f.firebaseapp.com",
+  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || "timelog-b847f",
+  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "timelog-b847f.firebasestorage.app",
+  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || "154584450443",
+  appId: process.env.REACT_APP_FIREBASE_APP_ID || "1:154584450443:web:96ab823cc50f5e95e41b8e",
 };
 
 // Initialize Firebase
