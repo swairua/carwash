@@ -1,0 +1,37 @@
+Y
+carwash-768y.onrender.com
+/
+CarWash Demo
+CarWash
+com.carwash.demo
+standalone
+#0F766E
+#0F766E
+#000000
+#000000
+#000000
+#F3F6F8
+#F3F6F8
+300
+yes
+no
+https://carwash-768y.onrender.com/icon-512.png
+https://carwash-768y.onrender.com/icon-512-maskable.png
+
+no
+yes
+./android.keystore
+android
+carwash123
+carwash123
+CarWash
+CarWash Demo
+CarWash
+Nairobi
+Nairobi
+KE
+yes
+yes
+yes
+yes
+yes

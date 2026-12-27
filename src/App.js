@@ -2,131 +2,46 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { StorageProvider } from "./contexts/StorageContext";
-import PrivateRoute from "./routes/privateRoute";
+import { ModuleProvider } from "./contexts/ModuleContext";
+import ModuleRoute from "./routes/ModuleRoute";
 import AdminRoute from "./routes/adminRoute";
+import { PERMISSIONS } from "./utils/access";
 import LoginForm from "./components/LoginForm";
-import Dashboard from "./components/Dashboard";
-import VehicleForm from "./components/VehicleForm";
-import VehicleList from "./components/VehicleList";
-import CashFlowForm from "./components/CashFlowForm";
-import CashFlowList from "./components/CashFlowList";
-import ReportForm from "./components/ReportForm";
-import ReportList from "./components/ReportList";
 import AdminDashboard from "./components/AdminDashboard";
-import WashEntry from "./components/WashEntry";
-import Receipt from "./components/Receipt";
-import DailySummary from "./components/DailySummary";
-import DailyClosing from "./components/DailyClosing";
-import CloudData from "./components/CloudData";
+import Logs from "./components/Logs";
+import Tenants from "./components/Tenants";
 import NavBar from "./components/NavBar";
 import NotFound from "./components/NotFound";
+import { carwashRoutes } from "./modules/CarWashModule";
+import { carpetRoutes } from "./modules/CarpetModule";
 
 function App() {
-  // Render SPA redirect fix: rewrites unknown paths to /index.html for React Router
+  const basename =
+    process.env.PUBLIC_URL && process.env.PUBLIC_URL !== "."
+      ? process.env.PUBLIC_URL
+      : window.location.pathname.startsWith("/carwash")
+      ? "/carwash"
+      : "/";
+
   return (
     <AuthProvider>
       <StorageProvider>
-        <Router>
-          <NavBar />
-          <main className="app-content">
-          <Routes>
-            <Route path="/" element={<LoginForm />} />
-            <Route
-              path="/dashboard"
-              element={
-                <PrivateRoute>
-                  <Dashboard />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/wash"
-              element={
-                <PrivateRoute>
-                  <WashEntry />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/summary"
-              element={
-                <PrivateRoute>
-                  <DailySummary />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/closing"
-              element={
-                <PrivateRoute>
-                  <DailyClosing />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/cloud"
-              element={
-                <PrivateRoute>
-                  <CloudData />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/receipt/:id"
-              element={
-                <PrivateRoute>
-                  <Receipt />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/vehicles"
-              element={
-                <PrivateRoute>
-                  <>
-                    <VehicleForm />
-                    <hr />
-                    <VehicleList />
-                  </>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/cashflow"
-              element={
-                <PrivateRoute>
-                  <>
-                    <CashFlowForm />
-                    <hr />
-                    <CashFlowList />
-                  </>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/reports"
-              element={
-                <PrivateRoute>
-                  <>
-                    <ReportForm />
-                    <hr />
-                    <ReportList />
-                  </>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <AdminRoute>
-                  <AdminDashboard />
-                </AdminRoute>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          </main>
-        </Router>
+        <ModuleProvider>
+          <Router basename={basename}>
+            <NavBar />
+            <main className="app-content">
+              <Routes>
+                <Route path="/" element={<LoginForm />} />
+                {carwashRoutes}
+                {carpetRoutes}
+                <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                <Route path="/logs" element={<ModuleRoute permission={PERMISSIONS.ADMIN_VIEW}><Logs /></ModuleRoute>} />
+                <Route path="/tenants" element={<ModuleRoute permission={PERMISSIONS.TENANTS_MANAGE}><Tenants /></ModuleRoute>} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </main>
+          </Router>
+        </ModuleProvider>
       </StorageProvider>
     </AuthProvider>
   );

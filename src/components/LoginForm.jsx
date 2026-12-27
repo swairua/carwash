@@ -1,50 +1,49 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useStorage } from "../contexts/StorageContext";
+import { useModules } from "../contexts/ModuleContext";
+import { landingPath } from "../routes/ModuleRoute";
 
 export default function LoginForm() {
   const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("1234");
-  const { login } = useAuth();
+  const [password, setPassword] = useState("123456");
+  const { user, login } = useAuth();
+  const { state } = useStorage();
+  const { activeModule, refresh } = useModules();
   const navigate = useNavigate();
 
-  const onSubmit = (e) => {
+  useEffect(() => {
+    if (user) navigate(landingPath(user, activeModule, state.accessControl), { replace: true });
+  }, [user, activeModule, state.accessControl, navigate]);
+
+  const onSubmit = async (e) => {
     e.preventDefault();
-    const ok = login(username, password);
-    if (!ok) {
-      alert("Invalid credentials – try admin / 1234");
-    } else {
-      navigate("/dashboard", { replace: true });
+    try {
+      const ok = await login(username, password);
+      if (!ok) {
+        alert("Invalid credentials - try admin / 123456");
+        return;
+      }
+      await refresh();
+    } catch (err) {
+      alert(err.message || "Login failed");
     }
   };
 
   return (
     <main className="container">
       <form className="card login-card" onSubmit={onSubmit}>
-        <h2 className="page-title">🔑 CarWash Demo – Login</h2>
+        <h2 className="page-title">CarWash &amp; Carpet Cleaning - Login</h2>
         <label htmlFor="user">User</label>
-        <input
-          id="user"
-          className="input"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          required
-        />
+        <input id="user" className="input" type="text" value={username} onChange={(e) => setUsername(e.target.value)} required />
         <label htmlFor="pass">Password</label>
-        <input
-          id="pass"
-          className="input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <input id="pass" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <div className="form-actions">
           <button className="btn block" type="submit">Sign In</button>
         </div>
         <p className="alert info">
-          Demo logins: <strong>admin</strong> / <strong>1234</strong> (full access) &nbsp;·&nbsp; <strong>cashier</strong> / <strong>1000</strong> (no admin)
+          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> · <strong>homeowner</strong> / <strong>123456</strong> (Home Owner / Carpet Customer).
         </p>
       </form>
     </main>

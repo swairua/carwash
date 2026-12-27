@@ -2,10 +2,15 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
 import { asPositive, groupBy, todayISO, totals } from "../utils/finance";
+import Pagination from "./Pagination";
 
 export default function DailySummary() {
   const { getVehicles, getCashflow } = useStorage();
   const [date, setDate] = useState(todayISO());
+  const [txPage, setTxPage] = useState(1);
+  const [txPageSize, setTxPageSize] = useState(10);
+  const [svcPage, setSvcPage] = useState(1);
+  const [svcPageSize, setSvcPageSize] = useState(10);
 
   const allTransactions = getCashflow().transactions;
   const transactions = allTransactions.filter((t) => t.date === date);
@@ -27,6 +32,13 @@ export default function DailySummary() {
     acc[svc] = (acc[svc] || 0) + asPositive(v.payment);
     return acc;
   }, {});
+  const serviceRows = Object.entries(byService);
+  const svcTotalPages = Math.max(1, Math.ceil(serviceRows.length / svcPageSize));
+  const svcSafePage = Math.min(svcPage, svcTotalPages);
+  const serviceRowsPage = serviceRows.slice((svcSafePage - 1) * svcPageSize, svcSafePage * svcPageSize);
+  const txTotalPages = Math.max(1, Math.ceil(transactions.length / txPageSize));
+  const txSafePage = Math.min(txPage, txTotalPages);
+  const transactionsPage = transactions.slice((txSafePage - 1) * txPageSize, txSafePage * txPageSize);
 
   const StatementRow = ({ label, value, strong }) => (
     <tr>
@@ -79,7 +91,7 @@ export default function DailySummary() {
           <table className="table">
             <thead><tr><th>Service</th><th>Count</th><th>Total (Ksh)</th></tr></thead>
             <tbody>
-              {Object.entries(byService).map(([svc, total]) => (
+              {serviceRowsPage.map(([svc, total]) => (
                 <tr key={svc}>
                   <td data-label="Service">{svc}</td>
                   <td data-label="Count">{vehicles.filter((v) => (v.service || "Normal Wash") === svc).length}</td>
@@ -89,6 +101,7 @@ export default function DailySummary() {
             </tbody>
           </table>
         )}
+        <Pagination page={svcSafePage} totalPages={svcTotalPages} onPageChange={setSvcPage} pageSize={svcPageSize} onPageSizeChange={(n)=>{setSvcPageSize(n); setSvcPage(1);}} totalItems={serviceRows.length} />
       </section>
 
       <section className="card">
@@ -96,20 +109,23 @@ export default function DailySummary() {
         {transactions.length === 0 ? (
           <p>No transactions on this date.</p>
         ) : (
-          <ul className="item-list">
-            {transactions.map((t) => (
-              <li key={t.id}>
-                <div className="grow">
-                  <strong>{t.type === "income" ? "+" : "−"} Ksh {asPositive(t.amount).toFixed(2)}</strong><br />
-                  <span style={{ color: "var(--muted)" }}>
-                    {t.description} · {t.category || "Other"} · {t.paymentMethod || "Cash"}
-                    {t.paymentReference ? ` · Ref: ${t.paymentReference}` : ""}
-                  </span>
-                </div>
-                <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>{t.date}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="item-list">
+              {transactionsPage.map((t) => (
+                <li key={t.id}>
+                  <div className="grow">
+                    <strong>{t.type === "income" ? "+" : "−"} Ksh {asPositive(t.amount).toFixed(2)}</strong><br />
+                    <span style={{ color: "var(--muted)" }}>
+                      {t.description} · {t.category || "Other"} · {t.paymentMethod || "Cash"}
+                      {t.paymentReference ? ` · Ref: ${t.paymentReference}` : ""}
+                    </span>
+                  </div>
+                  <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>{t.date}</span>
+                </li>
+              ))}
+            </ul>
+            <Pagination page={txSafePage} totalPages={txTotalPages} onPageChange={setTxPage} pageSize={txPageSize} onPageSizeChange={(n)=>{setTxPageSize(n); setTxPage(1);}} totalItems={transactions.length} />
+          </>
         )}
       </section>
 

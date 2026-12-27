@@ -1,5 +1,15 @@
-const CACHE = "carwash-demo-v3";
-const SHELL = ["/", "/index.html", "/404.html", "/manifest.webmanifest", "/icon.svg"];
+const CACHE = "carwash-demo-v6";
+const SCOPE = self.registration.scope;
+const SHELL = [
+  new URL("./", SCOPE).pathname,
+  new URL("./index.html", SCOPE).pathname,
+  new URL("./404.html", SCOPE).pathname,
+  new URL("./manifest.webmanifest", SCOPE).pathname,
+  new URL("./icon.svg", SCOPE).pathname,
+  new URL("./icon-192.png", SCOPE).pathname,
+  new URL("./icon-512.png", SCOPE).pathname,
+  new URL("./icon-512-maskable.png", SCOPE).pathname
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -19,6 +29,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
+  // API responses must always be live (never cached offline).
+  if (new URL(event.request.url).pathname.includes('/api/')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   // Navigations must be network-first so a new deploy's index.html is used.
   if (event.request.mode === "navigate") {
     event.respondWith(
@@ -26,10 +42,10 @@ self.addEventListener("fetch", (event) => {
         .then((response) => {
           if (!response.ok) return response;
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put("/index.html", copy));
+          caches.open(CACHE).then((cache) => cache.put(new URL("./index.html", SCOPE).pathname, copy));
           return response;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match("/index.html")))
+        .catch(() => caches.match(event.request).then((c) => c || caches.match(new URL("./index.html", SCOPE).pathname)))
     );
     return;
   }

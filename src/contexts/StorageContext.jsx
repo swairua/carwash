@@ -1,48 +1,44 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+﻿import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { db } from "../firebase";
+import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { loadState, saveState, generateId, defaultUsers } from "../utils/storage";
 import { asPositive, todayISO } from "../utils/finance";
-import { readHashState } from "../utils/syncLink";
-import { fetchCloud, pushCloud, extractBusiness, stampOf } from "../utils/cloud";
 
 const StorageContext = createContext();
+const STATE_DOC = doc(db, "appState", "carwash");
+
+const stampOf = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+const extractBusiness = (remote) => ({
+  vehicles: remote?.vehicles && typeof remote.vehicles === "object" ? remote.vehicles : {},
+  cashflow: {
+    transactions: Array.isArray(remote?.cashflow?.transactions) ? remote.cashflow.transactions : [],
+  },
+  imagesReports:
+    remote?.imagesReports && typeof remote.imagesReports === "object" ? remote.imagesReports : {},
+  accessControl: remote?.accessControl && typeof remote.accessControl === "object" ? remote.accessControl : undefined,
+});
 
 export const StorageProvider = ({ children }) => {
-  const [state, setState] = useState(() => {
-    const fromLink = readHashState();
-    if (fromLink && typeof fromLink === "object") {
-      return {
-        users:
-          fromLink.users && typeof fromLink.users === "object" && Object.keys(fromLink.users).length
-            ? fromLink.users
-            : defaultUsers(),
-        vehicles:
-          fromLink.vehicles && typeof fromLink.vehicles === "object" ? fromLink.vehicles : {},
-        cashflow: {
-          transactions: Array.isArray(fromLink.cashflow?.transactions)
-            ? fromLink.cashflow.transactions
-            : [],
-        },
-        imagesReports:
-          fromLink.imagesReports && typeof fromLink.imagesReports === "object"
-            ? fromLink.imagesReports
-            : {},
-      };
-    }
-    return loadState();
-  });
-
+  const [state, setState] = useState(() => loadState());
   const [syncInfo, setSyncInfo] = useState({
     status: "idle",
     lastSynced: null,
     remoteUpdatedAt: null,
+    pending: false,
+    lastError: null,
   });
 
-  // Cross-browser persistence: pull newer cloud data on startup, then push
-  // local changes back. Credentials stay local; only business data is synced.
   const withStamp = (next) => ({ ...next, updatedAt: Date.now() });
   const cloudReady = useRef(false);
   const suppressPush = useRef(false);
   const pushTimer = useRef(null);
+  const pendingPush = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const applyRemote = (remote) => {
     if (!remote) return false;
@@ -54,78 +50,192 @@ export const StorageProvider = ({ children }) => {
       users: s.users,
       updatedAt: stamp,
     }));
-    setSyncInfo({ status: "pulled", lastSynced: Date.now(), remoteUpdatedAt: stamp });
+    setSyncInfo((i) => ({
+      ...i,
+      status: "pulled",
+      lastSynced: Date.now(),
+      remoteUpdatedAt: stamp,
+      pending: pendingPush.current,
+      lastError: null,
+    }));
     return true;
   };
 
+  const isHomeOwner = () => {
+    // role is managed by Firebase Auth profile in the app; no local session.
+    return false;
+  };
+
+  const fetchRemote = async () => {
+    if (isHomeOwner()) return null;
+    const snap = await getDoc(STATE_DOC);
+    return snap.exists() ? snap.data() : null;
+  };
+
+  const pushRemote = async (nextState) => {
+    if (isHomeOwner()) return true;
+    const payload = {
+      vehicles: nextState.vehicles || {},
+      cashflow: { transactions: Array.isArray(nextState.cashflow?.transactions) ? nextState.cashflow.transactions : [] },
+      imagesReports: nextState.imagesReports || {},
+      accessControl: nextState.accessControl || null,
+      updatedAt: stampOf(nextState.updatedAt) || Date.now(),
+    };
+    await setDoc(STATE_DOC, payload, { merge: true });
+    return true;
+  };
+
+  const markSaved = (stamp) => {
+    pendingPush.current = false;
+    setSyncInfo((i) => ({
+      ...i,
+      status: "saved",
+      lastSynced: Date.now(),
+      remoteUpdatedAt: stampOf(stamp),
+      pending: false,
+      lastError: null,
+    }));
+  };
+
+  const markError = (err) => {
+    setSyncInfo((i) => ({
+      ...i,
+      status: "error",
+      pending: pendingPush.current,
+      lastError: err?.message || "Sync failed",
+    }));
+  };
+
   const pullNow = async () => {
-    const remote = await fetchCloud();
-    if (!remote) {
-      setSyncInfo((i) => ({ ...i, status: "error" }));
-      return false;
-    }
-    return applyRemote(remote);
+    if (isHomeOwner()) return true;
+    setSyncInfo((i) => ({ ...i, status: "syncing", lastError: null }));
+    try {
+      const remote = await fetchRemote();
+      if (!remote) { markError(new Error("No remote data")); return false; }
+      return applyRemote(remote);
+    } catch (err) { markError(err); return false; }
   };
 
   const pushNow = async () => {
-    const ok = await pushCloud(state);
-    setSyncInfo((i) => ({
-      ...i,
-      status: ok ? "saved" : "error",
-      lastSynced: ok ? Date.now() : i.lastSynced,
-      remoteUpdatedAt: stampOf(state.updatedAt),
-    }));
-    return ok;
+    setSyncInfo((i) => ({ ...i, status: "syncing", lastError: null }));
+    try {
+      const snapshot = stateRef.current;
+      const ok = await pushRemote(snapshot);
+      if (ok) { markSaved(snapshot.updatedAt); return true; }
+      pendingPush.current = true;
+      markError(new Error("Push failed"));
+      return false;
+    } catch (err) { pendingPush.current = true; markError(err); return false; }
   };
 
   const syncNow = async () => {
-    const remote = await fetchCloud();
-    const remoteStamp = stampOf(remote?.updatedAt);
-    const localStamp = stampOf(state.updatedAt);
-    if (remoteStamp > localStamp) return applyRemote(remote);
-    return pushNow();
+    if (isHomeOwner()) return true;
+    setSyncInfo((i) => ({ ...i, status: "syncing", lastError: null }));
+    try {
+      const remote = await fetchRemote();
+      const remoteStamp = stampOf(remote?.updatedAt);
+      const localStamp = stampOf(stateRef.current.updatedAt);
+      if (remoteStamp > localStamp) return applyRemote(remote);
+      return pushNow();
+    } catch (err) { pendingPush.current = true; markError(err); return false; }
   };
 
+  // Initial pull + realtime subscription (Firebase)
   useEffect(() => {
     let alive = true;
+    let unsub = () => {};
+    if (isHomeOwner()) {
+      cloudReady.current = true;
+      setSyncInfo({ status: "disabled", lastSynced: null, remoteUpdatedAt: null, pending: false, lastError: null });
+      return () => { alive = false; };
+    }
     (async () => {
       try {
-        const remote = await fetchCloud();
+        const remote = await fetchRemote();
         const localStamp = stampOf(loadState().updatedAt);
         const remoteStamp = stampOf(remote?.updatedAt);
         if (alive && remote && remoteStamp > localStamp) {
           applyRemote(remote);
         } else if (alive) {
-          setSyncInfo((i) => ({ ...i, remoteUpdatedAt: remoteStamp || i.remoteUpdatedAt }));
+          setSyncInfo((i) => ({
+            ...i,
+            status: localStamp > 0 ? "local" : "idle",
+            remoteUpdatedAt: remoteStamp || i.remoteUpdatedAt,
+            pending: localStamp > 0,
+          }));
+          if (localStamp > 0) pendingPush.current = true;
+        }
+      } catch (err) {
+        if (alive) {
+          const localStamp = stampOf(loadState().updatedAt);
+          pendingPush.current = localStamp > 0;
+          setSyncInfo((i) => ({ ...i, status: "offline", pending: localStamp > 0, lastError: err?.message || "Offline" }));
         }
       } finally {
         if (alive) cloudReady.current = true;
       }
     })();
-    return () => { alive = false; };
+
+    try {
+      unsub = onSnapshot(STATE_DOC, (snap) => {
+        if (!alive || !snap.exists()) return;
+        const remote = snap.data();
+        const remoteStamp = stampOf(remote?.updatedAt);
+        const localStamp = stampOf(stateRef.current.updatedAt);
+        if (remoteStamp > localStamp) applyRemote(remote);
+      }, (err) => {
+        if (alive) setSyncInfo((i) => ({ ...i, status: "error", lastError: err?.message || "Sync failed" }));
+      });
+    } catch {}
+
+    return () => { alive = false; try { unsub(); } catch {} };
   }, []);
 
+  // Save locally + push to Firebase
   useEffect(() => {
     saveState(state);
+    if (isHomeOwner()) return;
     if (!cloudReady.current) return;
-    if (suppressPush.current) {
-      suppressPush.current = false;
-      return;
-    }
+    if (suppressPush.current) { suppressPush.current = false; return; }
+    pendingPush.current = true;
+    setSyncInfo((i) => ({ ...i, status: "pending", pending: true, lastError: null }));
     clearTimeout(pushTimer.current);
     pushTimer.current = setTimeout(async () => {
-      const ok = await pushCloud(state).catch(() => false);
-      if (ok) {
-        setSyncInfo((i) => ({
-          ...i,
-          status: "saved",
-          lastSynced: Date.now(),
-          remoteUpdatedAt: stampOf(state.updatedAt),
-        }));
+      try {
+        const snapshot = stateRef.current;
+        await pushRemote(snapshot);
+        markSaved(snapshot.updatedAt);
+      } catch (err) {
+        markError(err);
       }
     }, 400);
     return () => clearTimeout(pushTimer.current);
   }, [state]);
+
+  useEffect(() => {
+    const retry = () => {
+      if (isHomeOwner() || !cloudReady.current || !pendingPush.current) return;
+      const snapshot = stateRef.current;
+      pushRemote(snapshot).then(() => markSaved(snapshot.updatedAt)).catch(() => {});
+    };
+    window.addEventListener("online", retry);
+    const timer = setInterval(retry, 15000);
+    return () => { window.removeEventListener("online", retry); clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    const onAuth = () => {
+      if (!cloudReady.current) return;
+      if (isHomeOwner()) {
+        pendingPush.current = false;
+        setSyncInfo({ status: "disabled", lastSynced: null, remoteUpdatedAt: null, pending: false, lastError: null });
+        return;
+      }
+      syncNow().catch(() => {});
+    };
+    window.addEventListener("carwash:auth-changed", onAuth);
+    return () => window.removeEventListener("carwash:auth-changed", onAuth);
+  }, []);
 
   const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId, paymentMethod, paymentReference }) => {
     const id = generateId();
@@ -134,8 +244,7 @@ export const StorageProvider = ({ children }) => {
       vehicles: {
         ...s.vehicles,
         [id]: {
-          id,
-          owner,
+          id, owner,
           model: model || type || "",
           type: type || model || "",
           plate,
@@ -162,7 +271,7 @@ export const StorageProvider = ({ children }) => {
     });
   };
 
-  const getVehicles = () => Object.values(state.vehicles);
+  const getVehicles = () => Object.values(state?.vehicles || {});
 
   const addCashflowTx = ({ type, amount, description, date, category, paymentMethod, paymentReference }) => {
     const id = generateId();
@@ -171,7 +280,7 @@ export const StorageProvider = ({ children }) => {
       cashflow: {
         ...s.cashflow,
         transactions: [
-          ...s.cashflow.transactions,
+          ...(s.cashflow?.transactions || []),
           {
             id,
             date: date || todayISO(),
@@ -192,30 +301,18 @@ export const StorageProvider = ({ children }) => {
   const deleteCashflowTx = (id) => {
     setState((s) => ({
       ...s,
-      cashflow: {
-        ...s.cashflow,
-        transactions: s.cashflow.transactions.filter((t) => t.id !== id),
-      },
+      cashflow: { ...s.cashflow, transactions: (s.cashflow?.transactions || []).filter((t) => t.id !== id) },
       updatedAt: Date.now(),
     }));
   };
 
-  const getCashflow = () => state.cashflow;
+  const getCashflow = () => state?.cashflow || { transactions: [] };
 
   const addImageReport = (vehicleId, { note, imageBase64 }) => {
     const id = generateId();
     setState((s) => ({
       ...s,
-      imagesReports: {
-        ...s.imagesReports,
-        [id]: {
-          id,
-          vehicleId,
-          capturedAt: new Date().toISOString(),
-          image: imageBase64 || null,
-          note: note || "",
-        },
-      },
+      imagesReports: { ...s.imagesReports, [id]: { id, vehicleId, capturedAt: new Date().toISOString(), image: imageBase64 || null, note: note || "" } },
       updatedAt: Date.now(),
     }));
   };
@@ -228,19 +325,44 @@ export const StorageProvider = ({ children }) => {
     });
   };
 
-  const getReports = () => Object.values(state.imagesReports);
+  const getReports = () => Object.values(state?.imagesReports || {});
 
   const addUser = (username, password, role = "user") => {
     if (!username || !password) return;
-    setState((s) => ({
-      ...s,
-      users: { ...s.users, [username]: { password, role } },
-      updatedAt: Date.now(),
-    }));
+    const name = String(username).trim();
+    if (!name) return;
+    setState((s) => ({ ...s, users: { ...s.users, [name]: { password, role: role || "user" } }, updatedAt: Date.now() }));
+  };
+
+  const updateUserRole = (username, role) => {
+    setState((s) => {
+      const existing = s.users?.[username];
+      if (!existing) return s;
+      const isTargetSuper = existing.role === "super_admin" || (username === "admin" && existing.role === "admin");
+      const superCount = Object.entries(s.users || {}).filter(([, u]) => u?.role === "super_admin" || u?.role === "admin").length;
+      const nextRole = role || "user";
+      if (isTargetSuper && nextRole !== "super_admin" && superCount <= 1) return s;
+      return withStamp({ ...s, users: { ...s.users, [username]: { ...existing, role: nextRole } } });
+    });
+  };
+
+  const updateRolePermissions = (role, permissions) => {
+    setState((s) => {
+      const current = s.accessControl?.rolePermissions || {};
+      return withStamp({
+        ...s,
+        accessControl: { ...(s.accessControl || {}), rolePermissions: { ...current, [role]: Array.isArray(permissions) ? permissions : (current[role] || []) } },
+      });
+    });
   };
 
   const deleteUser = (username) => {
     setState((s) => {
+      const target = s.users?.[username];
+      if (!target) return s;
+      const superCount = Object.entries(s.users || {}).filter(([, u]) => u?.role === "super_admin" || u?.role === "admin").length;
+      const isTargetSuper = target.role === "super_admin" || target.role === "admin" || username === "admin";
+      if (isTargetSuper && superCount <= 1) return s;
       const users = { ...s.users };
       delete users[username];
       return withStamp({ ...s, users });
@@ -253,6 +375,13 @@ export const StorageProvider = ({ children }) => {
       vehicles: {},
       cashflow: { transactions: [] },
       imagesReports: {},
+      accessControl: { rolePermissions: {
+        super_admin: ["dashboard.view","wash.use","vehicles.view","vehicles.manage","cashflow.view","cashflow.manage","reports.view","reports.manage","receipts.view","cloud.sync","admin.view","users.view","users.manage","roles.manage","data.export","data.import","data.reset","modules.manage","carpet.view","carpet.create","carpet.manage","carpet.settings","carpet.notify"],
+        admin: ["dashboard.view","wash.use","vehicles.view","vehicles.manage","cashflow.view","cashflow.manage","reports.view","reports.manage","receipts.view","cloud.sync","admin.view","users.view","users.manage","roles.manage","data.export","data.import","data.reset","modules.manage","carpet.view","carpet.create","carpet.manage","carpet.settings","carpet.notify"],
+        cashier: ["dashboard.view","wash.use","vehicles.view","vehicles.manage","cashflow.view","cashflow.manage","reports.view","reports.manage","receipts.view","cloud.sync","carpet.view","carpet.manage"],
+        home_owner: ["carpet.view","carpet.create","carpet.notify"],
+        user: ["dashboard.view","vehicles.view","cashflow.view","reports.view","receipts.view"],
+      }},
       updatedAt: Date.now(),
     });
   };
@@ -260,48 +389,18 @@ export const StorageProvider = ({ children }) => {
   const importState = (incoming) => {
     if (!incoming || typeof incoming !== "object") return false;
     setState({
-      users:
-        incoming.users && typeof incoming.users === "object" && Object.keys(incoming.users).length
-          ? incoming.users
-          : defaultUsers(),
+      users: incoming.users && typeof incoming.users === "object" && Object.keys(incoming.users).length ? incoming.users : defaultUsers(),
       vehicles: incoming.vehicles && typeof incoming.vehicles === "object" ? incoming.vehicles : {},
-      cashflow: {
-        transactions: Array.isArray(incoming.cashflow?.transactions)
-          ? incoming.cashflow.transactions
-          : [],
-      },
-      imagesReports:
-        incoming.imagesReports && typeof incoming.imagesReports === "object"
-          ? incoming.imagesReports
-          : {},
+      cashflow: { transactions: Array.isArray(incoming.cashflow?.transactions) ? incoming.cashflow.transactions : [] },
+      imagesReports: incoming.imagesReports && typeof incoming.imagesReports === "object" ? incoming.imagesReports : {},
+      accessControl: incoming.accessControl && typeof incoming.accessControl === "object" ? incoming.accessControl : undefined,
       updatedAt: Date.now(),
     });
     return true;
   };
 
   return (
-    <StorageContext.Provider
-      value={{
-        state,
-        addVehicle,
-        deleteVehicle,
-        getVehicles,
-        addCashflowTx,
-        deleteCashflowTx,
-        getCashflow,
-        addImageReport,
-        deleteImageReport,
-        getReports,
-        addUser,
-        deleteUser,
-        resetAll,
-        importState,
-        syncInfo,
-        syncNow,
-        pullNow,
-        pushNow,
-      }}
-    >
+    <StorageContext.Provider value={{ state, addVehicle, deleteVehicle, getVehicles, addCashflowTx, deleteCashflowTx, getCashflow, addImageReport, deleteImageReport, getReports, addUser, updateUserRole, updateRolePermissions, deleteUser, resetAll, importState, syncInfo, syncNow, pullNow, pushNow }}>
       {children}
     </StorageContext.Provider>
   );

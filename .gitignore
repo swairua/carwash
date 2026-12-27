@@ -16,3 +16,10 @@ build
 .idea/
 *.swp
 *~
+# Local DB
+carwash.db
+*.db
+
+# Local PHP API (Firebase-only app)
+# (keep untracked if present)
+

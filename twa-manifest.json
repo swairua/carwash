@@ -1,0 +1,43 @@
+{
+  "packageId": "com.carwash.demo",
+  "host": "carwash-768y.onrender.com",
+  "name": "CarWash Demo",
+  "launcherName": "CarWash",
+  "display": "standalone",
+  "themeColor": "#0F766E",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F3F6F8",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://carwash-768y.onrender.com/icon-512.png",
+  "maskableIconUrl": "https://carwash-768y.onrender.com/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://carwash-768y.onrender.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://carwash-768y.onrender.com/",
+  "minSdkVersion": 19,
+  "orientation": "portrait-primary",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

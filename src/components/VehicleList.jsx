@@ -1,18 +1,25 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
 import { downloadCSV } from "../utils/export";
+import Pagination from "./Pagination";
 
 export default function VehicleList() {
   const { getVehicles, deleteVehicle } = useStorage();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const all = getVehicles();
   const q = search.trim().toLowerCase();
-  const vehicles = q
+  const filtered = q
     ? all.filter((v) =>
         `${v.plate} ${v.model || v.type} ${v.color || ""} ${v.paymentMethod || ""} ${v.paymentReference || ""}`.toLowerCase().includes(q)
       )
     : all;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const vehicles = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setPage(1); }, [search, pageSize]);
 
   const exportCsv = () =>
     downloadCSV(
@@ -74,6 +81,7 @@ export default function VehicleList() {
           ))}
         </ul>
       )}
+      <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={setPageSize} totalItems={filtered.length} />
       <p style={{ marginTop: "1rem", textAlign: "right" }}>
         <Link to="/dashboard">↩️ Back to Dashboard</Link>
       </p>

@@ -1,26 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
 import { signedAmount, totals } from "../utils/finance";
 import { downloadCSV } from "../utils/export";
+import Pagination from "./Pagination";
 
 export default function CashFlowList() {
   const { getCashflow, deleteCashflowTx } = useStorage();
   const [type, setType] = useState("all");
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const all = [...getCashflow().transactions].sort((a, b) =>
     (b.date || "").localeCompare(a.date || "")
   );
   const categories = [...new Set(all.map((t) => t.category || "Other"))];
   const q = search.trim().toLowerCase();
 
-  const transactions = all.filter((t) => {
+  const filtered = all.filter((t) => {
     if (type !== "all" && t.type !== type) return false;
     if (category !== "all" && (t.category || "Other") !== category) return false;
     if (q && !`${t.description} ${t.date} ${t.category || ""} ${t.paymentMethod || ""} ${t.paymentReference || ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const transactions = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setPage(1); }, [type, category, search, pageSize]);
   const { income, expense, net } = totals(all);
 
   const exportCsv = () =>
@@ -95,6 +102,7 @@ export default function CashFlowList() {
           </tbody>
         </table>
       )}
+      <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={setPageSize} totalItems={filtered.length} />
       <p style={{ marginTop: "1rem", textAlign: "right" }}><Link to="/dashboard">↩️ Back to Dashboard</Link></p>
     </section>
   );

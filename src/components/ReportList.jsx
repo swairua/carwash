@@ -1,10 +1,17 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStorage } from "../contexts/StorageContext";
+import Pagination from "./Pagination";
 
 export default function ReportList() {
   const { getReports, deleteImageReport } = useStorage();
-  const reports = getReports();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const all = getReports();
+  const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const reports = all.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
 
   return (
     <section className="card">
@@ -25,6 +32,7 @@ export default function ReportList() {
           ))}
         </ul>
       )}
+      <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={setPageSize} totalItems={all.length} />
       <p style={{ marginTop: "1rem", textAlign: "right" }}><Link to="/dashboard">↩️ Back to Dashboard</Link></p>
     </section>
   );

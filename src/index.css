@@ -190,9 +190,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0; }
 .mobile-topbar { display: none; }
 
 /* ---------- Responsive ---------- */
+img, video { max-width: 100%; height: auto; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 900px) {
-  .app-content { margin-left: 0; }
-  .sidebar { transform: translateX(-100%); }
+  .app-content { margin-left: 0; padding-top: 0; }
+  .sidebar { transform: translateX(-100%); width: min(86vw, 320px); }
   .sidebar.open { transform: translateX(0); }
   .sidebar-close { display: block; }
   .sidebar-overlay { display: block; }
@@ -222,17 +224,23 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0; }
   }
 }
 @media (max-width: 768px) {
-  .container { padding: .9rem; }
+  .container { padding: .85rem; }
+  .card { padding: 1rem; border-radius: 14px; }
   .btn { width: 100%; }
-  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .form-actions { flex-direction: column; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .item-list li { flex-direction: column; align-items: flex-start; }
   .table thead { display: none; }
-  .table tbody tr { display: block; margin-bottom: .8rem; border: 1px solid var(--border); border-radius: 12px; padding: .5rem; }
-  .table td { display: block; border: 0; padding: .4rem .4rem .4rem 48%; position: relative; }
-  .table td::before { position: absolute; left: .5rem; top: .4rem; width: 44%; font-weight: 700; color: var(--muted); content: attr(data-label); }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tbody tr { margin-bottom: .8rem; border: 1px solid var(--border); border-radius: 12px; padding: .5rem; background: #fff; }
+  .table td { border: 0; padding: .4rem .4rem .4rem 48%; position: relative; min-height: 2rem; white-space: normal; }
+  .table td::before { position: absolute; left: .5rem; top: .4rem; width: 44%; font-weight: 700; color: var(--muted); content: attr(data-label); white-space: normal; }
 }
 @media (max-width: 480px) {
   .stat-grid { grid-template-columns: 1fr; }
   body { font-size: 15px; }
+  .page-title { font-size: 1.25rem; }
+  .login-card { margin: 1rem auto; }
 }
 
 /* ---------- Receipt / print ---------- */
