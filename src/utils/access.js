@@ -47,8 +47,8 @@ const ALL_PERMISSIONS = Object.values(PERMISSIONS);
 
 export const DEFAULT_ROLE_PERMISSIONS = {
   [ROLES.SUPER_ADMIN]: ALL_PERMISSIONS,
-  // Admin is treated as Super Admin (full access) per business rule.
-  [ROLES.ADMIN]: ALL_PERMISSIONS,
+  // Tenant/business admin: manages own records/settings, but not global tenant management.
+  [ROLES.ADMIN]: ALL_PERMISSIONS.filter((p) => p !== PERMISSIONS.TENANTS_MANAGE),
   [ROLES.CASHIER]: [
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.WASH_USE,
@@ -85,10 +85,15 @@ export function normalizeAccessControl(accessControl) {
   for (const role of ROLE_OPTIONS) {
     const raw = Array.isArray(src[role]) ? src[role] : DEFAULT_ROLE_PERMISSIONS[role];
     const valid = raw.filter((p) => ALL_PERMISSIONS.includes(p));
-    // Super admin/admin always retain full access to prevent lockout.
-    rolePermissions[role] = (role === ROLES.SUPER_ADMIN || role === ROLES.ADMIN)
-      ? [...ALL_PERMISSIONS]
-      : Array.from(new Set(valid));
+    // Super admin always retains full access to prevent lockout.
+    if (role === ROLES.SUPER_ADMIN) {
+      rolePermissions[role] = [...ALL_PERMISSIONS];
+    } else if (role === ROLES.ADMIN) {
+      const withoutTenants = valid.filter((p) => p !== PERMISSIONS.TENANTS_MANAGE);
+      rolePermissions[role] = Array.from(new Set(withoutTenants.length ? withoutTenants : DEFAULT_ROLE_PERMISSIONS[role]));
+    } else {
+      rolePermissions[role] = Array.from(new Set(valid));
+    }
   }
   return { rolePermissions };
 }
@@ -105,7 +110,7 @@ export function normalizeRole(role) {
 
 export function isSuperAdminRole(role) {
   const r = normalizeRole(role);
-  return r === ROLES.SUPER_ADMIN || r === ROLES.ADMIN;
+  return r === ROLES.SUPER_ADMIN;
 }
 
 export function roleLabel(role) {
