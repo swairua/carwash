@@ -17,6 +17,7 @@ const CARWASH_PAGES = [
   { to: "/vehicles", label: "Vehicles", icon: "🚗", permission: PERMISSIONS.VEHICLES_VIEW },
   { to: "/cashflow", label: "Cash-Flow", icon: "💰", permission: PERMISSIONS.CASHFLOW_VIEW },
   { to: "/reports", label: "Reports", icon: "🖼️", permission: PERMISSIONS.REPORTS_VIEW },
+  { to: "/history", label: "History", icon: "🕘", permission: PERMISSIONS.REPORTS_VIEW },
 ];
 
 const CARPET_PAGES = [

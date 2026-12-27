@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Any signed-in Firebase Auth user can access app collections.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /appState/{docId} {
+      allow read, write: if signedIn();
+    }
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && (request.auth.uid == uid || request.auth.token.email == 'admin@carwash.com');
+      match /fcmTokens/{tokenId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+    match /tenants/{tenantId} {
+      allow read, write: if signedIn() && request.auth.token.email == 'admin@carwash.com';
+    }
+    match /carpetSettings/{docId} {
+      allow read: if signedIn();
+      allow write: if signedIn();
+    }
+    match /carpetOptions/{optionId} {
+      allow read, write: if signedIn();
+    }
+    match /carpetJobs/{jobId} {
+      allow read, write: if signedIn();
+    }
+    match /carpetNotifications/{notifId} {
+      allow read, write: if signedIn();
+    }
+    match /carpetInAppNotifications/{notifId} {
+      allow read, write: if signedIn();
+    }
+    // Append-only history collections for historical retrieval.
+    match /washHistory/{entryId} {
+      allow read, write: if signedIn();
+    }
+    match /cashflowHistory/{entryId} {
+      allow read, write: if signedIn();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

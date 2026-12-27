@@ -1,11 +1,21 @@
 ﻿import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { db } from "../firebase";
-import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { loadState, saveState, generateId, defaultUsers } from "../utils/storage";
 import { asPositive, todayISO } from "../utils/finance";
 
 const StorageContext = createContext();
 const STATE_DOC = doc(db, "appState", "carwash");
+
+// Append historical records to dedicated collections so past transactions can be
+// retrieved even after the current-state document changes.
+const appendHistory = async (col, record) => {
+  try {
+    await addDoc(collection(db, col), { ...record, createdAt: new Date().toISOString() });
+  } catch (err) {
+    console.warn(`Could not record ${col} history:`, err?.message);
+  }
+};
 
 const stampOf = (value) => {
   const n = Number(value);
@@ -149,6 +159,7 @@ export const StorageProvider = ({ children }) => {
       setSyncInfo({ status: "disabled", lastSynced: null, remoteUpdatedAt: null, pending: false, lastError: null });
       return () => { alive = false; };
     }
+    let readFailed = false;
     (async () => {
       try {
         const remote = await fetchRemote();
@@ -166,13 +177,17 @@ export const StorageProvider = ({ children }) => {
           if (localStamp > 0) pendingPush.current = true;
         }
       } catch (err) {
+        readFailed = true;
         if (alive) {
+          // Do NOT enable auto-push when remote read failed: pushing an empty local
+          // state would overwrite existing historical/business data in Firestore.
+          cloudReady.current = false;
           const localStamp = stampOf(loadState().updatedAt);
           pendingPush.current = localStamp > 0;
           setSyncInfo((i) => ({ ...i, status: "offline", pending: localStamp > 0, lastError: err?.message || "Offline" }));
         }
       } finally {
-        if (alive) cloudReady.current = true;
+        if (alive && !readFailed) cloudReady.current = true;
       }
     })();
 
@@ -239,6 +254,13 @@ export const StorageProvider = ({ children }) => {
 
   const addVehicle = (owner, { model, type, plate, color, lastWash, image, payment, service, transactionId, paymentMethod, paymentReference }) => {
     const id = generateId();
+    appendHistory("washHistory", {
+      vehicleId: id, owner, model: model || type || "", plate, color: color || "",
+      lastWash: lastWash || new Date().toISOString().split("T")[0],
+      payment: asPositive(payment), service: service || "", transactionId: transactionId || null,
+      paymentMethod: paymentMethod || "Cash", paymentReference: paymentReference || "",
+      hasImage: Boolean(image),
+    });
     setState((s) => ({
       ...s,
       vehicles: {
@@ -275,6 +297,12 @@ export const StorageProvider = ({ children }) => {
 
   const addCashflowTx = ({ type, amount, description, date, category, paymentMethod, paymentReference }) => {
     const id = generateId();
+    appendHistory("cashflowHistory", {
+      id, date: date || todayISO(), type: type === "expense" ? "expense" : "income",
+      amount: asPositive(amount), description: description || (type === "expense" ? "Expense" : "Income"),
+      category: category || (type === "expense" ? "Other" : "Other Income"),
+      paymentMethod: paymentMethod || "Cash", paymentReference: paymentReference || "",
+    });
     setState((s) => ({
       ...s,
       cashflow: {

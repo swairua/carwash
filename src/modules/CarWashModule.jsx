@@ -13,6 +13,7 @@ import WashEntry from "../components/WashEntry";
 import Receipt from "../components/Receipt";
 import DailySummary from "../components/DailySummary";
 import DailyClosing from "../components/DailyClosing";
+import History from "../components/History";
 
 // Car Wash module routes - isolated per tenant with activeModule 'carwash' or 'both'.
 export const carwashRoutes = [
@@ -24,4 +25,5 @@ export const carwashRoutes = [
   <Route key="/vehicles" path="/vehicles" element={<ModuleRoute permission={PERMISSIONS.VEHICLES_VIEW} module="carwash"><><VehicleForm /><hr /><VehicleList /></></ModuleRoute>} />,
   <Route key="/cashflow" path="/cashflow" element={<ModuleRoute permission={PERMISSIONS.CASHFLOW_VIEW} module="carwash"><><CashFlowForm /><hr /><CashFlowList /></></ModuleRoute>} />,
   <Route key="/reports" path="/reports" element={<ModuleRoute permission={PERMISSIONS.REPORTS_VIEW} module="carwash"><><ReportForm /><hr /><ReportList /></></ModuleRoute>} />,
+  <Route key="/history" path="/history" element={<ModuleRoute permission={PERMISSIONS.REPORTS_VIEW} module="carwash"><History /></ModuleRoute>} />,
 ];
