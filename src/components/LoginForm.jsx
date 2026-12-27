@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useStorage } from "../contexts/StorageContext";
@@ -42,10 +42,11 @@ export default function LoginForm() {
         <div className="form-actions">
           <button className="btn block" type="submit">Sign In</button>
         </div>
-        <p className="alert info">
-          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> · <strong>homeowner</strong> / <strong>123456</strong> (Home Owner / Carpet Customer).
+                <p className="alert info">
+          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> (Car Wash Cashier) · <strong>carwash</strong> / <strong>123456</strong> (Car Wash Tenant Admin) · <strong>carpet</strong> / <strong>123456</strong> (Carpet Tenant Admin) · <strong>homeowner</strong> / <strong>123456</strong> (Home Owner / Carpet Customer).
         </p>
       </form>
     </main>
   );
 }
+

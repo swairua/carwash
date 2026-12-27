@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState, useEffect } from "react";
+﻿import React, { createContext, useContext, useMemo, useState, useEffect } from "react";
 import { auth, db, onAuthStateChanged, signOut as firebaseSignOut } from "../firebase";
 import { collection, addDoc, getDocs, onSnapshot, doc, updateDoc, deleteDoc, getDoc, setDoc } from "firebase/firestore";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
@@ -30,13 +30,21 @@ function normalizeUserFromFirestore(userDoc) {
 
 // Check if email is a default demo user
 const isDefaultDemoUser = (email) => {
-  return email === "admin@carwash.com" || email === "cashier@carwash.com" || email === "homeowner@carwash.com";
+  return ["admin@carwash.com", "cashier@carwash.com", "homeowner@carwash.com", "carwash@carwash.com", "carpet@carwash.com"].includes(email);
 };
 
 const demoRoleForEmail = (email) => {
   if (email === "admin@carwash.com") return "super_admin";
   if (email === "cashier@carwash.com") return "cashier";
   if (email === "homeowner@carwash.com") return "home_owner";
+  if (email === "carwash@carwash.com") return "admin"; // Car Wash only tenant admin
+  if (email === "carpet@carwash.com") return "admin"; // Carpet only tenant admin
+  return null;
+};
+
+const demoTenantForEmail = (email) => {
+  if (email === "carwash@carwash.com") return { tenantId: "tenant_carwash", tenantName: "Car Wash Tenant", activeModule: "carwash" };
+  if (email === "carpet@carwash.com") return { tenantId: "tenant_carpet", tenantName: "Carpet Tenant", activeModule: "carpet" };
   return null;
 };
 
@@ -57,16 +65,22 @@ export const AuthProvider = ({ children }) => {
         const email = firebaseUser.email || "";
         const demoRole = demoRoleForEmail(email);
         let role = demoRole || "user";
+        let profileTenant = null;
+        let profileModule = null;
         try {
           const userRef = doc(db, USERS_COLLECTION, firebaseUser.uid);
-          const snap = await getDoc(userRef);
+          const snap = await Promise.race([getDoc(userRef), new Promise((_,rej)=>setTimeout(()=>rej(new Error('firestore-timeout')),4000))]);
           if (snap.exists()) {
-            role = snap.data().role || role;
+            const data = snap.data() || {};
+            role = data.role || role;
+            profileTenant = data.tenant || null;
+            profileModule = data.activeModule || null;
           }
           if (demoRole) role = demoRole; // enforce demo role
         } catch (e) {
           // keep fallback role
         }
+        const demoTenant = demoTenantForEmail(email);
         setUser({
           uid: firebaseUser.uid,
           email: firebaseUser.email,
@@ -74,7 +88,8 @@ export const AuthProvider = ({ children }) => {
           username: email ? email.split("@")[0] : "",
           role,
           token: firebaseUser.uid,
-          tenant: null,
+          tenant: demoTenant ? { id: demoTenant.tenantId, name: demoTenant.tenantName } : (profileTenant || null),
+          activeModule: demoTenant?.activeModule || profileModule || null,
           isFirebase: true,
         });
         setIsFirebaseAuth(true);
@@ -100,21 +115,38 @@ export const AuthProvider = ({ children }) => {
       const userRef = doc(db, USERS_COLLECTION, uid);
       const snap = await getDoc(userRef);
       const resolvedRole = role || demoRoleForEmail(email) || "user";
+      const demoTenant = demoTenantForEmail(email);
 
       if (snap.exists()) {
-        await updateDoc(userRef, {
+        const patch = {
           email,
           role: resolvedRole,
           updatedAt: Date.now(),
-        });
+        };
+        if (demoTenant) {
+          patch.tenant = { id: demoTenant.tenantId, name: demoTenant.tenantName };
+          patch.activeModule = demoTenant.activeModule;
+        }
+        await updateDoc(userRef, patch);
       } else {
         await setDoc(userRef, {
           email,
           role: resolvedRole,
           createdAt: Date.now(),
           updatedAt: Date.now(),
-          tenant: null,
+          tenant: demoTenant ? { id: demoTenant.tenantId, name: demoTenant.tenantName } : null,
+          activeModule: demoTenant?.activeModule || null,
         });
+      }
+
+      if (demoTenant) {
+        await setDoc(doc(db, "tenants", demoTenant.tenantId), {
+          name: demoTenant.tenantName,
+          activeModule: demoTenant.activeModule,
+          status: "active",
+          adminEmail: email,
+          updatedAt: Date.now(),
+        }, { merge: true });
       }
 
       await loadUsersFromFirestore();
@@ -187,6 +219,8 @@ export const AuthProvider = ({ children }) => {
     if (key === "admin") return "admin@carwash.com";
     if (key === "cashier") return "cashier@carwash.com";
     if (key === "homeowner" || key === "home_owner" || key === "customer") return "homeowner@carwash.com";
+    if (key === "carwash" || key === "carwashadmin" || key === "carwashtenant") return "carwash@carwash.com";
+    if (key === "carpet" || key === "carpetadmin" || key === "carpettenant") return "carpet@carwash.com";
     return `${key}@carwash.com`;
   };
 
@@ -211,7 +245,7 @@ export const AuthProvider = ({ children }) => {
           // Auto-provision demo accounts if missing in Firebase Auth
           userCred = await createUserWithEmailAndPassword(auth, email, password);
           const demoRole = demoRoleForEmail(email) || "user";
-          await syncUserProfile(userCred.user.uid, email, demoRole);
+          syncUserProfile(userCred.user.uid, email, demoRole).catch(()=>{});
         } else {
           throw signInErr;
         }
@@ -222,25 +256,27 @@ export const AuthProvider = ({ children }) => {
       let role = demoRole || "user";
       try {
         const userRef = doc(db, USERS_COLLECTION, userCred.user.uid);
-        const snap = await getDoc(userRef);
+        const snap = await Promise.race([getDoc(userRef), new Promise((_,rej)=>setTimeout(()=>rej(new Error('firestore-timeout')),4000))]);
         if (snap.exists()) {
           role = snap.data().role || role;
         }
         if (demoRole) role = demoRole; // enforce demo role
         // Best-effort profile sync (don't block login on Firestore errors)
-        try { await syncUserProfile(userCred.user.uid, email, role); } catch {}
+        syncUserProfile(userCred.user.uid, email, role).catch(()=>{});
       } catch {
         // Firestore may be offline/unavailable; fall back to demo/default role
         if (demoRole) role = demoRole;
       }
 
+      const demoTenant = demoTenantForEmail(email);
       setUser({
         uid: userCred.user.uid,
         email: userCred.user.email,
         displayName: userCred.user.displayName,
         role: role,
         token: userCred.user.uid,
-        tenant: null,
+        tenant: demoTenant ? { id: demoTenant.tenantId, name: demoTenant.tenantName } : null,
+        activeModule: demoTenant?.activeModule || null,
         isFirebase: true,
       });
 
@@ -578,3 +614,6 @@ export const AuthProvider = ({ children }) => {
 };
 
 export const useAuth = () => useContext(AuthContext);
+
+
+

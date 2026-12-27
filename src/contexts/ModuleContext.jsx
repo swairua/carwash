@@ -1,49 +1,64 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiFetch, hasApi } from "../utils/api";
-import { getSessionToken } from "../utils/storage";
+﻿import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase";
+import { useAuth } from "./AuthContext";
 import { ACTIVE_MODULES, isModuleEnabled, MODULE_LABELS } from "../utils/modules";
 
 const ModuleContext = createContext();
-const TENANT_KEY = "carwash-active-tenant";
+const MODULE_KEY = "carwash-active-module";
+
+const demoModuleForEmail = (email) => {
+  const e = String(email || "").toLowerCase();
+  if (e === "carwash@carwash.com") return ACTIVE_MODULES.CARWASH;
+  if (e === "carpet@carwash.com") return ACTIVE_MODULES.CARPET;
+  return null;
+};
 
 export const ModuleProvider = ({ children }) => {
-  const [activeModule, setActiveModule] = useState(ACTIVE_MODULES.CARWASH);
-  const [activeTenantId, setActiveTenantIdState] = useState(() => Number(localStorage.getItem(TENANT_KEY) || 0) || null);
+  const { user } = useAuth() || {};
+  const [activeModule, setActiveModule] = useState(() => localStorage.getItem(MODULE_KEY) || ACTIVE_MODULES.BOTH);
+  const [activeTenantId, setActiveTenantIdState] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const setActiveTenantId = (id) => {
-    const n = Number(id) || null;
-    setActiveTenantIdState(n);
-    if (n) localStorage.setItem(TENANT_KEY, String(n)); else localStorage.removeItem(TENANT_KEY);
-    window.dispatchEvent(new Event("carwash:auth-changed"));
+    setActiveTenantIdState(id || null);
   };
 
   const refresh = useCallback(async () => {
-    if (!hasApi()) { setActiveModule(ACTIVE_MODULES.BOTH); return; }
-    const token = getSessionToken();
-    if (!token) return;
+    if (!user?.uid) {
+      setActiveModule(ACTIVE_MODULES.BOTH);
+      return;
+    }
     setLoading(true);
     try {
-      const data = await apiFetch(`/api/modules.php?t=${Date.now()}`, { token, tenantId: activeTenantId });
-      if (data.activeModule) setActiveModule(data.activeModule);
+      const demoMod = demoModuleForEmail(user.email);
+      if (demoMod) {
+        setActiveModule(demoMod);
+        localStorage.setItem(MODULE_KEY, demoMod);
+        return;
+      }
+      if (user.activeModule) {
+        setActiveModule(user.activeModule);
+        localStorage.setItem(MODULE_KEY, user.activeModule);
+        return;
+      }
+      const snap = await Promise.race([getDoc(doc(db, "users", user.uid)), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))]);
+      const data = snap.exists() ? (snap.data() || {}) : {};
+      const mod = data.activeModule || (data.tenant?.activeModule) || ACTIVE_MODULES.BOTH;
+      setActiveModule(mod);
+      localStorage.setItem(MODULE_KEY, mod);
     } catch {
-      // keep current module on transient failures
+      const demoMod = demoModuleForEmail(user?.email);
+      if (demoMod) setActiveModule(demoMod);
     } finally { setLoading(false); }
-  }, [activeTenantId]);
+  }, [user?.uid, user?.activeModule, user?.email]);
 
-  useEffect(() => {
-    refresh();
-    window.addEventListener("carwash:auth-changed", refresh);
-    return () => window.removeEventListener("carwash:auth-changed", refresh);
-  }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const switchModule = async (module) => {
-    if (!hasApi()) { setActiveModule(module); return module; }
-    const token = getSessionToken();
-    const data = await apiFetch('/api/modules.php', { method: 'PUT', token, tenantId: activeTenantId, body: { activeModule: module } });
-    setActiveModule(data.activeModule);
-    window.dispatchEvent(new Event("carwash:auth-changed"));
-    return data.activeModule;
+    setActiveModule(module);
+    localStorage.setItem(MODULE_KEY, module);
+    return module;
   };
 
   return (
@@ -54,7 +69,7 @@ export const ModuleProvider = ({ children }) => {
       loading,
       refresh,
       switchModule,
-      moduleLabel: MODULE_LABELS[activeModule],
+      moduleLabel: MODULE_LABELS[activeModule] || MODULE_LABELS[ACTIVE_MODULES.BOTH],
       canUsePath: (path) => isModuleEnabled(activeModule, path),
     }}>
       {children}
