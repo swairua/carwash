@@ -11,6 +11,7 @@ import {
   PERMISSIONS,
   ROLE_OPTIONS,
   hasPermission,
+  isSuperAdminRole,
   normalizeAccessControl,
   normalizeRole,
   permissionsForRole,
@@ -50,6 +51,9 @@ export default function AdminDashboard() {
   const { activeModule, switchModule } = useModules();
   const accessControl = normalizeAccessControl(state.accessControl);
   const can = (permission) => hasPermission(user?.role, permission, accessControl);
+  const visibleRoleOptions = isSuperAdminRole(user?.role)
+    ? ROLE_OPTIONS
+    : ROLE_OPTIONS.filter((r) => r !== "super_admin" && r !== "admin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("cashier");
@@ -60,24 +64,42 @@ export default function AdminDashboard() {
   const [usersPageSize, setUsersPageSize] = useState(10);
 
   const allUsers = useMemo(() => {
+    let list;
     if (hasApi() && Array.isArray(apiUsers)) {
-      return apiUsers.map((u) => [u.username, { role: u.role, isActive: u.isActive }]).sort((a, b) => a[0].localeCompare(b[0]));
+      list = apiUsers.map((u) => [u.username, { role: u.role, isActive: u.isActive, tenant: u.tenant || null, email: u.email || "" }]);
+    } else {
+      list = Object.entries(state.users || {}).map(([name, data]) => [name, data || {}]);
     }
-    return Object.entries(state.users || {}).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [apiUsers, state.users]);
+    list = list.sort((a, b) => a[0].localeCompare(b[0]));
+    if (isSuperAdminRole(user?.role)) return list;
+    const myTenantId = user?.tenant?.id || user?.tenantId || null;
+    const myName = (user?.username || user?.email?.split("@")[0] || "").toLowerCase();
+    return list.filter(([name, data]) => {
+      const sameName = String(name || "").toLowerCase() === myName;
+      const sameTenant = myTenantId && (data?.tenant?.id === myTenantId || data?.tenantId === myTenantId);
+      const isCustomer = (data?.role || "") === "home_owner";
+      // Tenant admin sees own account and tenant customers/records; super admin sees all.
+      return sameName || (myTenantId ? (sameTenant || isCustomer) : isCustomer);
+    });
+  }, [apiUsers, state.users, user]);
   const usersTotalPages = Math.max(1, Math.ceil(allUsers.length / usersPageSize));
   const usersSafePage = Math.min(usersPage, usersTotalPages);
   const users = allUsers.slice((usersSafePage - 1) * usersPageSize, usersSafePage * usersPageSize);
 
   const refreshUsers = async () => {
-    if (!hasApi()) return;
-    const token = getSessionToken();
-    if (!token) return;
     try {
-      const data = await apiFetch('/api/users.php', { token });
-      if (Array.isArray(data.users)) setApiUsers(data.users);
-    } catch (e) {
-      // fall back to local display
+      const { collection, getDocs } = await import('firebase/firestore');
+      const { db } = await import('../firebase');
+      const snap = await getDocs(collection(db, 'users'));
+      const rows = snap.docs.map((d) => {
+        const data = d.data() || {};
+        const email = data.email || '';
+        const username = data.username || (email ? email.split('@')[0] : d.id);
+        return { username, role: data.role || 'user', isActive: true, tenant: data.tenant || null, email, uid: d.id };
+      });
+      setApiUsers(rows);
+    } catch (err) {
+      console.warn('Could not load users from Firebase:', err.message);
     }
   };
 
@@ -246,7 +268,7 @@ export default function AdminDashboard() {
                       disabled={!can(PERMISSIONS.ROLES_MANAGE) || (protectedSuper && !isSuperAdmin)}
                       onChange={(e) => onRoleChange(name, e.target.value)}
                     >
-                      {ROLE_OPTIONS.map((opt) => <option key={opt} value={opt}>{roleLabel(opt)}</option>)}
+                      {visibleRoleOptions.map((opt) => <option key={opt} value={opt}>{roleLabel(opt)}</option>)}
                     </select>
                   </td>
                   <td data-label="Access">{roleLabel(r)}</td>
@@ -309,7 +331,7 @@ export default function AdminDashboard() {
           <input id="new-pass" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <label htmlFor="new-role">Role</label>
           <select id="new-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            {ROLE_OPTIONS.map((opt) => <option key={opt} value={opt}>{roleLabel(opt)}</option>)}
+            {visibleRoleOptions.map((opt) => <option key={opt} value={opt}>{roleLabel(opt)}</option>)}
           </select>
           <div className="form-actions">
             <button className="btn" type="submit" disabled={!can(PERMISSIONS.USERS_MANAGE)}>Add user</button>
@@ -338,4 +360,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
 

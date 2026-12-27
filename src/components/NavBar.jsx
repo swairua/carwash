@@ -5,7 +5,7 @@ import { useStorage } from "../contexts/StorageContext";
 import { useModules } from "../contexts/ModuleContext";
 import { landingPath } from "../routes/ModuleRoute";
 import { MODULE_LABELS } from "../utils/modules";
-import { PERMISSIONS, hasPermission, roleLabel } from "../utils/access";
+import { PERMISSIONS, hasPermission, isSuperAdminRole, roleLabel } from "../utils/access";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 
@@ -71,7 +71,12 @@ export default function NavBar() {
     : [];
   const carwash = filterPages(CARWASH_PAGES);
   const carpet = filterPages(CARPET_PAGES);
-  const admin = filterPages(ADMIN_PAGES);
+  const admin = filterPages(ADMIN_PAGES).filter((p) => {
+    if (isSuperAdminRole(user?.role)) return true;
+    // Tenant admins: no global tenant management/logs; keep only own-scope admin page
+    if (p.to === "/tenants" || p.to === "/logs") return false;
+    return true;
+  });
 
   const handleLogout = async () => {
     await logout();
