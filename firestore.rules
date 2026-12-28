@@ -19,6 +19,10 @@ service cloud.firestore {
     match /tenants/{tenantId} {
       allow read, write: if signedIn() && request.auth.token.email == 'admin@carwash.com';
     }
+    // Sensitive provider credentials (e.g. Meta WhatsApp token) are Super Admin only.
+    match /appSettings/{docId} {
+      allow read, write: if signedIn() && request.auth.token.email == 'admin@carwash.com';
+    }
     match /carpetSettings/{docId} {
       allow read: if signedIn();
       allow write: if signedIn();

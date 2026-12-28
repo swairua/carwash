@@ -1,11 +1,8 @@
-# Render Blueprint for the existing static site `carwash-768y`.
-# If this service was created manually, this file does NOT reconfigure it.
-# Apply the rewrite once in the Dashboard (or create/sync this Blueprint):
-#   Source: /*
-#   Destination: /index.html
-#   Action: Rewrite
-# Then every push auto-deploys the app with the rewrite intact.
+# Render Blueprint for the carwash app with WhatsApp Business integration.
+# Static frontend + Node.js webhook service + notification worker
+
 services:
+  # Static frontend service
   - type: web
     name: carwash-768y
     runtime: static
@@ -17,9 +14,19 @@ services:
         source: /*
         destination: /index.html
 
+  # Node.js WhatsApp webhook service (handles Meta webhook verification)
+  - type: web
+    name: carwash-webhook
+    runtime: node
+    plan: free
+    rootDir: api-node
+    buildCommand: echo "Node.js webhook ready"
+    startCommand: node webhook.js
+    envVars:
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+
   # Optional Spark-compatible notification delivery worker (SMTP / FCM / WhatsApp).
-  # Create this worker in Render with the env vars below and the Firebase Admin
-  # service account JSON (GOOGLE_APPLICATION_CREDENTIALS).
   - type: worker
     name: carwash-notification-worker
     runtime: node
@@ -47,6 +54,8 @@ services:
       - key: WHATSAPP_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: APP_URL
         sync: false

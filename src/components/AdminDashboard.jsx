@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useModules } from "../contexts/ModuleContext";
 import { ACTIVE_MODULES, MODULE_LABELS } from "../utils/modules";
 import Pagination from "./Pagination";
+import WhatsAppSettings from "./WhatsAppSettings";
 import { apiFetch, hasApi } from "../utils/api";
 import { getSessionToken } from "../utils/storage";
 import {
@@ -360,6 +361,8 @@ export default function AdminDashboard() {
         <p>Erases all vehicles, cash-flow entries, reports and users (restores default super admin).</p>
         <button className="btn danger" onClick={onReset} disabled={!can(PERMISSIONS.DATA_RESET)}>Reset All Data</button>
       </section>
+
+      <WhatsAppSettings />
       </>)}
 
       <p style={{ textAlign: "right" }}><Link to="/dashboard">Back to Dashboard</Link></p>

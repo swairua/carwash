@@ -15,5 +15,6 @@ return [
     'sms_username' => getenv('CARWASH_SMS_USERNAME') ?: '',
     'sms_api_key' => getenv('CARWASH_SMS_API_KEY') ?: '',
     'whatsapp_token' => getenv('CARWASH_WHATSAPP_TOKEN') ?: '',
+    'whatsapp_verify_token' => getenv('CARWASH_WHATSAPP_VERIFY_TOKEN') ?: '',
     'whatsapp_phone_id' => getenv('CARWASH_WHATSAPP_PHONE_ID') ?: '',
 ];

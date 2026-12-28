@@ -46,9 +46,17 @@ async function sendEmail(n, title, body) {
   return { channel: 'email', status: 'sent', response: info.messageId || 'sent' };
 }
 
+async function getWhatsAppSettings() {
+  try {
+    const snap = await db.collection('appSettings').doc('whatsapp').get();
+    return snap.exists ? snap.data() : {};
+  } catch { return {}; }
+}
+
 async function sendWhatsApp(n, body) {
-  const token = env('WHATSAPP_TOKEN');
-  const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
+  const settings = await getWhatsAppSettings();
+  const token = settings.token || env('WHATSAPP_TOKEN');
+  const phoneNumberId = settings.phoneNumberId || env('WHATSAPP_PHONE_NUMBER_ID');
   if (!token || !phoneNumberId) return { channel: 'whatsapp', status: 'skipped', response: 'WhatsAppCloudAPINotConfigured' };
   const to = e164(n.ownerPhone);
   if (!to) return { channel: 'whatsapp', status: 'skipped', response: 'No recipient' };
@@ -58,7 +66,7 @@ async function sendWhatsApp(n, body) {
     body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body } }),
   });
   const data = await res.json().catch(() => ({}));
-  return { channel: 'whatsapp', from: e164(n.whatsappBusinessPhone || env('WHATSAPP_BUSINESS_PHONE', '254108316608')), to, status: res.ok ? 'sent' : 'failed', response: JSON.stringify(data).slice(0, 500) };
+  return { channel: 'whatsapp', from: e164(settings.businessPhone || n.whatsappBusinessPhone || env('WHATSAPP_BUSINESS_PHONE', '254108316608')), to, status: res.ok ? 'sent' : 'failed', response: JSON.stringify(data).slice(0, 500) };
 }
 
 async function sendFcm(n, title, body) {

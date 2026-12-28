@@ -29,9 +29,12 @@ async function sendEmail({ to, subject, text }) {
 }
 
 async function sendWhatsApp({ to, text, businessPhone }) {
-  // WhatsApp Business Cloud API (Meta)
-  const token = env('WHATSAPP_TOKEN');
-  const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
+  // WhatsApp Business Cloud API (Meta) — Super Admin can rotate token in appSettings/whatsapp
+  let settings = {};
+  try { const snap = await db.collection('appSettings').doc('whatsapp').get(); settings = snap.exists ? snap.data() : {}; } catch {}
+  const token = settings.token || env('WHATSAPP_TOKEN');
+  const phoneNumberId = settings.phoneNumberId || env('WHATSAPP_PHONE_NUMBER_ID');
+  const verifyToken = settings.verifyToken || env('WHATSAPP_VERIFY_TOKEN');
   if (!token || !phoneNumberId) return { channel: 'whatsapp', status: 'skipped', response: 'WhatsApp not configured' };
   if (!to) return { channel: 'whatsapp', status: 'skipped', response: 'No recipient' };
   const digits = String(to).replace(/\D/g, '');
