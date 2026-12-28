@@ -12,6 +12,7 @@ export default function LoginForm() {
   const { state } = useStorage();
   const { activeModule, refresh } = useModules();
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (user) navigate(landingPath(user, activeModule, state.accessControl), { replace: true });
@@ -19,15 +20,19 @@ export default function LoginForm() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
       const ok = await login(username, password);
       if (!ok) {
         alert("Invalid credentials - try admin / 123456");
+        setIsSubmitting(false);
         return;
       }
       await refresh();
     } catch (err) {
       alert(err.message || "Login failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -40,14 +45,15 @@ export default function LoginForm() {
         <label htmlFor="pass">Password</label>
         <input id="pass" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <div className="form-actions">
-          <button className="btn block" type="submit">Sign In</button>
+          <button className="btn block" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in...' : 'Sign In'}
+            {isSubmitting && <span className="spinner" />}
+          </button>
         </div>
                 <p className="alert info">
-          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) · <strong>cashier</strong> / <strong>100000</strong> (Car Wash Cashier) · <strong>carwash</strong> / <strong>123456</strong> (Car Wash Tenant Admin) · <strong>carpet</strong> / <strong>123456</strong> (Carpet Tenant Admin) · <strong>homeowner</strong> / <strong>123456</strong> (Customer (Car Wash/Carpet)).
+          Demo logins: <strong>admin</strong> / <strong>123456</strong> (Super Admin) � <strong>cashier</strong> / <strong>100000</strong> (Car Wash Cashier) � <strong>carwash</strong> / <strong>123456</strong> (Car Wash Tenant Admin) � <strong>carpet</strong> / <strong>123456</strong> (Carpet Tenant Admin) � <strong>homeowner</strong> / <strong>123456</strong> (Customer (Car Wash/Carpet)).
         </p>
       </form>
     </main>
   );
 }
-
-

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:intl/intl.dart';
 import 'services/image_service.dart';
 
@@ -25,8 +24,7 @@ Future<void> main() async {
 
 class CarWashApp extends StatelessWidget {
   const CarWashApp({super.key});
-  @override
-  Widget build(BuildContext context) {
+  @override Widget build(BuildContext context) {
     return MaterialApp(
       title: 'CarWash & Carpet',
       debugShowCheckedModeBanner: false,
@@ -42,8 +40,7 @@ class CarWashApp extends StatelessWidget {
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
-  @override
-  Widget build(BuildContext context) {
+  @override Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snap) {
@@ -145,8 +142,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override Widget build(BuildContext context) {
     return Scaffold(body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('🧼 CarWash & Carpet Cleaning', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8), const Text('Sign in with Firebase'), const SizedBox(height: 16),
+      const Text('?? CarWash & Carpet Cleaning', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8), const Text('Sign in with Firebase'),
+      const SizedBox(height: 16),
       TextField(controller: userCtrl, decoration: const InputDecoration(labelText: 'User / Email', border: OutlineInputBorder())),
       const SizedBox(height: 12),
       TextField(controller: passCtrl, obscureText: true, onSubmitted: (_) => login(), decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
@@ -154,20 +152,23 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 16),
       FilledButton(onPressed: busy ? null : login, child: Text(busy ? 'Signing in...' : 'Sign In')),
       const SizedBox(height: 12),
-      const Text('Demo: admin/123456 · cashier/100000 · carwash/123456 · carpet/123456 · homeowner/123456', style: TextStyle(fontSize: 12)),
-    ])))))));
+      const Text('Demo: admin/123456 � cashier/100000 � carwash/123456 � carpet/123456 � homeowner/123456', style: TextStyle(fontSize: 12)),
+    ]))))));
   }
 }
 
 class HomeShell extends StatefulWidget {
-  final User user; const HomeShell({super.key, required this.user});
+  final User user;
+  const HomeShell({super.key, required this.user});
   @override State<HomeShell> createState() => _HomeShellState();
 }
+
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
   String role = 'user';
   String? activeModule;
   String? tenantName;
+  bool isSuperAdmin = false;
 
   StreamSubscription<RemoteMessage>? _messageSub;
 
@@ -218,6 +219,8 @@ class _HomeShellState extends State<HomeShell> {
       setState(() {
         role = (data['role'] as String?) ?? fallbackRole;
         activeModule = (data['activeModule'] as String?) ?? moduleForEmail(email);
+        // Check if super admin
+        isSuperAdmin = role == 'super_admin';
         tenantName = (data['tenant'] as Map?)?['name'] as String? ?? tenantForEmail(email)?['name'];
       });
     } catch (_) {
@@ -228,7 +231,6 @@ class _HomeShellState extends State<HomeShell> {
 
   @override Widget build(BuildContext context) {
     final isCustomer = role == 'customer' || role == 'home_owner';
-    final isSuperAdmin = role == 'super_admin';
     final pages = <Widget>[
       if (activeModule != 'carpet') const DashboardScreen(),
       if (activeModule != 'carpet') const WashEntryScreen(),
@@ -240,6 +242,7 @@ class _HomeShellState extends State<HomeShell> {
       if (activeModule != 'carwash') const InboxScreen(),
       if (isSuperAdmin) const TenantsScreen(),
       if (role != 'cashier' && !isCustomer) const AdminScreen(),
+      if (isSuperAdmin) const WhatsAppSettingsScreen(user: widget.user),
     ];
     final items = <BottomNavigationBarItem>[
       if (activeModule != 'carpet') const BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Home'),
@@ -251,6 +254,7 @@ class _HomeShellState extends State<HomeShell> {
       if (activeModule != 'carwash') const BottomNavigationBarItem(icon: Icon(Icons.add_box), label: 'Book'),
       if (activeModule != 'carwash') const BottomNavigationBarItem(icon: Icon(Icons.inbox), label: 'Inbox'),
       if (isSuperAdmin) const BottomNavigationBarItem(icon: Icon(Icons.apartment), label: 'Tenants'),
+      if (isSuperAdmin) const BottomNavigationBarItem(icon: Icon(Icons.message), label: 'WhatsApp'),
       if (role != 'cashier' && !isCustomer) const BottomNavigationBarItem(icon: Icon(Icons.admin_panel_settings), label: 'Admin'),
     ];
     final safeIndex = pages.isEmpty ? 0 : (index >= pages.length ? 0 : index);
@@ -271,6 +275,26 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+String roleForEmail(String email) {
+  if (email == 'admin@carwash.com') return 'super_admin';
+  if (email == 'cashier@carwash.com') return 'cashier';
+  if (email == 'homeowner@carwash.com') return 'customer';
+  if (email == 'carwash@carwash.com' || email == 'carpet@carwash.com') return 'admin';
+  return 'user';
+}
+
+String? moduleForEmail(String email) {
+  if (email == 'carwash@carwash.com') return 'carwash';
+  if (email == 'carpet@carwash.com') return 'carpet';
+  return null;
+}
+
+Map<String, String>? tenantForEmail(String email) {
+  if (email == 'carwash@carwash.com') return {'id': 'tenant_carwash', 'name': 'Car Wash Tenant'};
+  if (email == 'carpet@carwash.com') return {'id': 'tenant_carpet', 'name': 'Carpet Tenant'};
+  return null;
+}
+
 Future<void> logHistory(String col, Map<String, dynamic> data) async {
   try {
     await FirebaseFirestore.instance.collection(col).add(data);
@@ -288,8 +312,7 @@ class ImagePickerRow extends StatelessWidget {
     if (data != null) onPicked(data);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  @override Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Photo', style: TextStyle(fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
@@ -304,30 +327,27 @@ class ImagePickerRow extends StatelessWidget {
   }
 }
 
-class DashboardScreen extends StatelessWidget { const DashboardScreen({super.key});
-  @override Widget build(BuildContext context) {
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    return StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('appState').doc('carwash').snapshots(),
-      builder: (context, snap) {
-        final data = snap.data?.data() ?? {};
-        final vehicles = Map<String,dynamic>.from(data['vehicles'] ?? {});
-        final txs = List<Map<String,dynamic>>.from((data['cashflow']?['transactions'] ?? []).map((e)=>Map<String,dynamic>.from(e)));
-        final todayTx = txs.where((t)=>t['date']==today);
-        final income = todayTx.where((t)=>t['type']=='income').fold<double>(0,(s,t)=>s + (t['amount'] as num? ?? 0).toDouble());
-        final expense = todayTx.where((t)=>t['type']=='expense').fold<double>(0,(s,t)=>s + (t['amount'] as num? ?? 0).toDouble());
-        return ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Dashboard ($today)', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 12),
-          Wrap(spacing: 12, runSpacing: 12, children: [_stat('Vehicles','${vehicles.length}'), _stat('Income','Ksh ${income.toStringAsFixed(2)}'), _stat('Expenses','Ksh ${expense.toStringAsFixed(2)}'), _stat('Net','Ksh ${(income-expense).toStringAsFixed(2)}')]),
-          const SizedBox(height: 16), const Card(child: ListTile(leading: Icon(Icons.cloud_done), title: Text('Firebase connected'), subtitle: Text('Shared with web app.'))),
-        ]);
-      },
-    );
-  }
-  static Widget _stat(String label, String value) => SizedBox(width: 170, child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Colors.grey)), const SizedBox(height: 6), Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))]))));
+class DashboardScreen extends StatelessWidget { const DashboardScreen({super.key}); @override Widget build(BuildContext context) {
+  final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  return StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('appState').doc('carwash').snapshots(), builder:(context, snap) {
+    final data = snap.data?.data() ?? {};
+    final vehicles = Map<String,dynamic>.from(data['vehicles'] ?? {});
+    final txs = List<Map<String,dynamic>>.from((data['cashflow']?['transactions'] ?? []).map((e)=>Map<String,dynamic>.from(e)));
+    final todayTx = txs.where((t)=>t['date']==today);
+    final income = todayTx.where((t)=>t['type']=='income').fold<double>(0,(s,t)=>s + (t['amount'] as num? ?? 0).toDouble());
+    final expense = todayTx.where((t)=>t['type']=='expense').fold<double>(0,(s,t)=>s + (t['amount'] as num? ?? 0).toDouble());
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('Dashboard ($today)', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 12),
+      Wrap(spacing: 12, runSpacing: 12, children: [_stat('Vehicles','${vehicles.length}'), _stat('Income','Ksh ${income.toStringAsFixed(2)}'), _stat('Expenses','Ksh ${expense.toStringAsFixed(2)}'), _stat('Net','Ksh ${(income-expense).toStringAsFixed(2)}')]),
+      const SizedBox(height: 16), const Card(child: ListTile(leading: Icon(Icons.cloud_done), title: Text('Firebase connected'), subtitle: Text('Shared with web app.'))),
+    ]);
+  });
+}
+static Widget _stat(String label, String value) => SizedBox(width: 170, child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Colors.grey)), const SizedBox(height: 6), Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))]))));
+
 }
 
-class WashEntryScreen extends StatefulWidget { const WashEntryScreen({super.key}); @override State<WashEntryScreen> createState()=>_WashEntryScreenState(); }
+class WashEntryScreen extends StatefulWidget { const WashEntryScreen({super.key}); @override State<WashEntryScreen> createState()=>_WashEntryScreenState; }
 class _WashEntryScreenState extends State<WashEntryScreen> {
   final plate=TextEditingController(); final model=TextEditingController(); final amount=TextEditingController(); final refCtrl=TextEditingController();
   String service='Normal Wash'; String method='Cash'; String? image; String msg='';
@@ -375,14 +395,14 @@ class _WashEntryScreenState extends State<WashEntryScreen> {
       TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText:'Payment (Ksh)', border: OutlineInputBorder())), const SizedBox(height:8),
       DropdownButtonFormField<String>(value: method, items: ['Cash','M-Pesa','Bank'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(), onChanged:(v)=>setState(()=>method=v!), decoration: const InputDecoration(labelText:'Mode of Payment', border: OutlineInputBorder())), const SizedBox(height:8),
       TextField(controller: refCtrl, decoration: const InputDecoration(labelText:'Payment Reference', border: OutlineInputBorder())), const SizedBox(height:12),
-      ImagePickerRow(preview: image, onPicked: (v) => setState(() => image = v)),
+      ImagePickerRow(preview: image, onPicked: (v)=>setState(() => image = v)),
       FilledButton(onPressed: save, child: const Text('Record Wash')),
       if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(msg, style: const TextStyle(color: Colors.green))),
     ]);
   }
 }
 
-class VehiclesScreen extends StatefulWidget { const VehiclesScreen({super.key}); @override State<VehiclesScreen> createState()=>_VehiclesScreenState(); }
+class VehiclesScreen extends StatefulWidget { const VehiclesScreen({super.key}); @override State<VehiclesScreen> createState()=>_VehiclesScreenState; }
 class _VehiclesScreenState extends State<VehiclesScreen> {
   final modelCtrl=TextEditingController(); final plateCtrl=TextEditingController(); String? image;
   Future<void> addVehicle() async {
@@ -408,37 +428,33 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           const SizedBox(height:8),
           ImagePickerRow(preview: image, onPicked: (v)=>setState(()=>image=v)),
           FilledButton(onPressed: addVehicle, child: const Text('Add Vehicle')),
-        ]))),
-        const SizedBox(height:12),
-        if (vehicles.isEmpty) const Card(child: ListTile(title: Text('No vehicles yet')))
-        else ...vehicles.map((v)=>Card(child: ListTile(
-          leading: v['image'] != null ? Image.network(v['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.directions_car),
-          title: Text('${v['plate'] ?? ''} - ${v['model'] ?? ''}'),
-          subtitle: Text('${v['service'] ?? ''} · ${v['lastWash'] ?? ''}\nKsh ${(v['payment'] ?? 0).toString()} (${v['paymentMethod'] ?? 'Cash'})'),
-        ))),
-      ]);
-    });
+        ])),
+      ]),
+      const SizedBox(height:12),
+      if (vehicles.isEmpty) const Card(child: ListTile(title: Text('No vehicles yet'))) else ...vehicles.map((v)=>Card(child: ListTile(
+        leading: v['image'] != null ? Image.network(v['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.directions_car),
+        title: Text('${v['plate'] ?? ''} - ${v['model'] ?? ''}'),
+        subtitle: Text('${v['service'] ?? ''} � ${v['lastWash'] ?? ''}\nKsh ${(v['payment'] ?? 0).toString()} (${v['paymentMethod'] ?? 'Cash'})'),
+      ))),
+    ]);
   }
 }
 
-class CashflowScreen extends StatelessWidget { const CashflowScreen({super.key});
-  @override Widget build(BuildContext context){
-    return StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('appState').doc('carwash').snapshots(), builder:(context,snap){
-      final txs = List<Map<String,dynamic>>.from((snap.data?.data()?['cashflow']?['transactions'] ?? []).map((e)=>Map<String,dynamic>.from(e))).reversed.toList();
-      final income = txs.where((t)=>t['type']=='income').fold<double>(0,(s,t)=>s+(t['amount'] as num? ?? 0).toDouble());
-      final expense = txs.where((t)=>t['type']=='expense').fold<double>(0,(s,t)=>s+(t['amount'] as num? ?? 0).toDouble());
-      return ListView(padding: const EdgeInsets.all(16), children:[
-        Text('Cash-Flow', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-        Wrap(spacing:12, runSpacing:12, children:[_mini('Income','Ksh ${income.toStringAsFixed(2)}'), _mini('Expenses','Ksh ${expense.toStringAsFixed(2)}'), _mini('Net','Ksh ${(income-expense).toStringAsFixed(2)}')]),
-        const SizedBox(height:12),
-        ...txs.map((t)=>Card(child: ListTile(leading: Icon(t['type']=='income'?Icons.arrow_downward:Icons.arrow_upward, color: t['type']=='income'?Colors.green:Colors.red), title: Text('${t['description'] ?? ''}'), subtitle: Text('${t['date'] ?? ''} · ${t['paymentMethod'] ?? ''} ${t['paymentReference'] ?? ''}'), trailing: Text('Ksh ${(t['amount']??0).toString()}', style: TextStyle(color: t['type']=='income'?Colors.green:Colors.red, fontWeight: FontWeight.bold))))),
-      ]);
-    });
-  }
-  static Widget _mini(String l,String v)=>SizedBox(width:160,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(l,style:const TextStyle(color:Colors.grey)),Text(v,style:const TextStyle(fontWeight:FontWeight.bold))]))));
+class CashflowScreen extends StatelessWidget { const CashflowScreen({super.key}); @override Widget build(BuildContext context){
+  return StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('appState').doc('carwash').snapshots(), builder:(context,snap){
+    final txs = List<Map<String,dynamic>>.from((snap.data?.data()?['cashflow']?['transactions'] ?? []).map((e)=>Map<String,dynamic>.from(e))).reversed.toList();
+    final income = txs.where((t)=>t['type']=='income').fold<double>(0,(s,t)=>s+(t['amount'] as num? ?? 0).toDouble());
+    final expense = txs.where((t)=>t['type']=='expense').fold<double>(0,(s,t)=>s + (t['amount'] as num? ?? 0).toDouble());
+    return ListView(padding: const EdgeInsets.all(16), children:[
+      Text('Cash-Flow', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
+      Wrap(spacing:12, runSpacing:12, children:[_mini('Income','Ksh ${income.toStringAsFixed(2)}'), _mini('Expenses','Ksh ${expense.toStringAsFixed(2)}'), _mini('Net','Ksh ${(income-expense).toStringAsFixed(2)}')]),
+      const SizedBox(height:12),
+      ...txs.map((t)=>Card(child: ListTile(leading: Icon(t['type']=='income'?Icons.arrow_downward:Icons.arrow_upward, color: t['type']=='income'?Colors.green:Colors.red), title: Text('${t['description'] ?? ''}'), subtitle: Text('${t['date'] ?? ''} � ${t['paymentMethod'] ?? ''} ${t['paymentReference'] ?? ''}'), trailing: Text('Ksh ${(t['amount']??0).toString()}', style: TextStyle(color: t['type']=='income'?Colors.green:Colors.red, fontWeight: FontWeight.bold)))),
+    ]);
+  });
 }
 
-class ReportsScreen extends StatefulWidget { const ReportsScreen({super.key}); @override State<ReportsScreen> createState()=>_ReportsScreenState(); }
+class ReportsScreen extends StatefulWidget { const ReportsScreen({super.key}); @override State<ReportsScreen> createState()=>_ReportsScreenState; }
 class _ReportsScreenState extends State<ReportsScreen> {
   final noteCtrl=TextEditingController(); String? vehicleId; String? image; String msg='';
   Future<void> addReport() async {
@@ -462,67 +478,52 @@ class _ReportsScreenState extends State<ReportsScreen> {
       return ListView(padding: const EdgeInsets.all(16), children:[
         Text('Image Reports', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children:[
-          DropdownButtonFormField<String>(value: vehicleId, items: vehicles.map((v)=>DropdownMenuItem(value:v['id'].toString(),child:Text('${v['plate'] ?? ''} ${v['model'] ?? ''}'))).toList(), onChanged:(v)=>setState(()=>vehicleId=v), decoration: const InputDecoration(labelText:'Vehicle', border: OutlineInputBorder())),
-          const SizedBox(height:8),
-          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText:'Note', border: OutlineInputBorder())),
-          const SizedBox(height:8),
+          DropdownButtonFormField<String>(value: vehicleId, items: vehicles.map((v)=>DropdownMenuItem(value:v['id'].toString(),child:Text('${v['plate'] ?? ''} ${v['model'] ?? ''}))).toList(), onChanged:(v)=>setState(()=>vehicleId=v), decoration: const InputDecoration(labelText:'Vehicle', border: OutlineInputBorder())), const SizedBox(height:8),
+          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText:'Note', border: OutlineInputBorder())), const SizedBox(height:8),
           ImagePickerRow(preview: image, onPicked: (v)=>setState(()=>image=v)),
           FilledButton(onPressed: addReport, child: const Text('Add Report')),
           if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(msg, style: const TextStyle(color: Colors.green))),
-        ]))),
-        const SizedBox(height:12),
-        if (reports.isEmpty) const Card(child: ListTile(title: Text('No reports yet')))
-        else ...reports.map((r)=>Card(child: ListTile(
-          leading: r['imageBase64'] != null ? Image.network(r['imageBase64'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.image),
-          title: Text('${r['note'] ?? 'Report'}'), subtitle: Text('${r['capturedAt'] ?? ''}'),
-        ))),
+        ])),
+      ]),
+      const SizedBox(height:12),
+      if (reports.isEmpty) const Card(child: ListTile(title: Text('No reports yet'))) else ...reports.map((r)=>Card(child: ListTile(leading: r['imageBase64'] != null ? Image.network(r['imageBase64'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.image), title: Text('${r['note'] ?? 'Report'}'), subtitle: Text('${r['capturedAt'] ?? ''}'))),
       ]);
     });
   }
 }
 
-class CarpetJobsScreen extends StatelessWidget { const CarpetJobsScreen({super.key});
-  @override Widget build(BuildContext context){
-    return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetJobs').snapshots(), builder:(context,snap){
-      final docs = snap.data?.docs ?? [];
-      return ListView(padding: const EdgeInsets.all(16), children:[
-        Text('Carpet Jobs', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-        if (docs.isEmpty) const Card(child: ListTile(title: Text('No carpet jobs yet')))
-        else ...docs.map((d){ final j=d.data(); return Card(child: ListTile(
-          leading: j['image'] != null ? Image.network(j['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.cleaning_services),
-          title: Text('${j['carpetType'] ?? 'Carpet'} · ${j['ownerName'] ?? ''}'),
-          subtitle: Text('${j['areaSqm'] ?? 0} m² · ${j['distanceKm'] ?? 0} km · ${j['status'] ?? ''}\nTotal Ksh ${(j['totalFee'] ?? 0).toString()}'),
-          trailing: DropdownButton<String>(value: j['status'] ?? 'requested', items: ['requested','picked_up','ready','completed','cancelled'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(), onChanged:(v){
-            FirebaseFirestore.instance.collection('carpetJobs').doc(d.id).update({'status':v,'updatedAt':DateTime.now().toIso8601String()});
-          }),
-        )); }),
-      ]);
+class CarpetJobsScreen extends StatelessWidget { const CarpetJobsScreen({super.key}); @override Widget build(BuildContext context){
+  return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetJobs').snapshots(), builder:(context,snap){
+    final docs = snap.data?.docs ?? [];
+    return ListView(padding: const EdgeInsets.all(16), children:[
+      Text('Carpet Jobs', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
+      if (docs.isEmpty) const Card(child: ListTile(title: Text('No carpet jobs yet'))) else ...docs.map((d){
+        final j=d.data();
+        return Card(child: ListTile(leading: j['image'] != null ? Image.network(j['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.cleaning_services), title: Text('${j['carpetType'] ?? 'Carpet'} � ${j['ownerName'] ?? ''}'), subtitle: Text('${j['areaSqm'] ?? 0} m� � ${j['distanceKm'] ?? 0} km � ${j['status'] ?? ''}\nTotal Ksh ${(j['totalFee'] ?? 0).toString()}'), trailing: DropdownButton<String>(value: j['status'] ?? 'requested', items: ['requested','picked_up','ready','completed','cancelled'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(), onChanged:(v){
+          FirebaseFirestore.instance.collection('carpetJobs').doc(d.id).update({'status':v,'updatedAt':DateTime.now().toIso8601String()});
+        }),
+      ));
+    });
+  ]);
+}
+
+class CarpetMyScreen extends StatelessWidget { const CarpetMyScreen({super.key}); @override Widget build(BuildContext context){
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetJobs').where('ownerUid', isEqualTo: uid).snapshots(), builder:(context,snap){
+    final docs = snap.data?.docs ?? [];
+    return ListView(padding: const EdgeInsets.all(16), children:[
+      Text('My Carpets', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
+      if (docs.isEmpty) const Card(child: ListTile(title: Text('No carpet bookings yet.'))) else ...docs.map((d){
+        final j=d.data();
+        return Card(child: ListTile(leading: j['image'] != null ? Image.network(j['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.cleaning_services), title: Text('${j['carpetType'] ?? 'Carpet'} (${j['status'] ?? ''})'), subtitle: Text('${j['areaSqm'] ?? 0} m� � Distance ${j['distanceKm'] ?? 0} km\nTotal Ksh ${(j['totalFee'] ?? 0).toString()}'));
+      });
     });
   }
 }
 
-class CarpetMyScreen extends StatelessWidget { const CarpetMyScreen({super.key});
-  @override Widget build(BuildContext context){
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetJobs').where('ownerUid', isEqualTo: uid).snapshots(), builder:(context,snap){
-      final docs = snap.data?.docs ?? [];
-      return ListView(padding: const EdgeInsets.all(16), children:[
-        Text('My Carpets', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-        if (docs.isEmpty) const Card(child: ListTile(title: Text('No carpet bookings yet.')))
-        else ...docs.map((d){ final j=d.data(); return Card(child: ListTile(
-          leading: j['image'] != null ? Image.network(j['image'], width: 56, height: 56, fit: BoxFit.cover) : const Icon(Icons.cleaning_services),
-          title: Text('${j['carpetType'] ?? 'Carpet'} (${j['status'] ?? ''})'),
-          subtitle: Text('${j['areaSqm'] ?? 0} m² · Distance ${j['distanceKm'] ?? 0} km\nTotal Ksh ${(j['totalFee'] ?? 0).toString()}'),
-        )); }),
-      ]);
-    });
-  }
-}
-
-class CarpetBookScreen extends StatefulWidget { const CarpetBookScreen({super.key}); @override State<CarpetBookScreen> createState()=>_CarpetBookScreenState(); }
+class CarpetBookScreen extends StatefulWidget { const CarpetBookScreen({super.key}); @override State<CarpetBookScreen> createState()=>_CarpetBookScreenState; }
 class _CarpetBookScreenState extends State<CarpetBookScreen> {
-  final name=TextEditingController(); final phone=TextEditingController(); final address=TextEditingController(); final lat=TextEditingController(); final lng=TextEditingController(); final len=TextEditingController(); final wid=TextEditingController();
-  String? image; String msg='';
+  final name=TextEditingController(); final phone=TextEditingController(); final address=TextEditingController(); final lat=TextEditingController(); final lng=TextEditingController(); final len=TextEditingController(); final wid=TextEditingController(); String? image; String msg='';
   double get area => (double.tryParse(len.text) ?? 0) * (double.tryParse(wid.text) ?? 0);
   double get distanceKm {
     final la=double.tryParse(lat.text); final lo=double.tryParse(lng.text);
@@ -566,52 +567,47 @@ class _CarpetBookScreenState extends State<CarpetBookScreen> {
       TextField(controller:address, decoration: const InputDecoration(labelText:'Pickup Address', border: OutlineInputBorder())), const SizedBox(height:8),
       TextField(controller:lat, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText:'Pickup Latitude', border: OutlineInputBorder())), const SizedBox(height:8),
       TextField(controller:lng, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText:'Pickup Longitude', border: OutlineInputBorder())), const SizedBox(height:8),
-      Card(child: Padding(padding: const EdgeInsets.all(12), child: Text('Area: ${area.toStringAsFixed(2)} m²\nDistance: ${dist.toStringAsFixed(2)} km\nEstimated total: Ksh ${(area*120 + (100 + dist.ceil()*50)).toStringAsFixed(2)}'))),
+      Card(child: Padding(padding: const EdgeInsets.all(12), child: Text('Area: ${area.toStringAsFixed(2)} m�\nDistance: ${dist.toStringAsFixed(2)} km\nEstimated total: Ksh ${(area*120 + (100 + dist.ceil()*50)).toStringAsFixed(2)}'))),
       const SizedBox(height:8), FilledButton(onPressed: save, child: const Text('Submit Booking')),
       if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(msg, style: const TextStyle(color: Colors.green))),
     ]);
   }
 }
 
-class InboxScreen extends StatelessWidget { const InboxScreen({super.key});
-  @override Widget build(BuildContext context){
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetInAppNotifications').where('ownerUid', isEqualTo: uid).snapshots(), builder:(context,snap){
-      final docs = snap.data?.docs ?? [];
-      return ListView(padding: const EdgeInsets.all(16), children:[
-        Text('Inbox', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-        if (docs.isEmpty) const Card(child: ListTile(title: Text('No notifications yet')))
-        else ...docs.map((d){ final n=d.data(); return Card(child: ListTile(title: Text(n['title'] ?? 'Notification'), subtitle: Text(n['message'] ?? ''))); }),
-      ]);
-    });
+class InboxScreen extends StatelessWidget { const InboxScreen({super.key}); @override Widget build(BuildContext context){
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('carpetInAppNotifications').where('ownerUid', isEqualTo: uid).snapshots(), builder:(context,snap){
+    final docs = snap.data?.docs ?? [];
+    return ListView(padding: const EdgeInsets.all(16), children:[
+      Text('Inbox', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
+      if (docs.isEmpty) const Card(child: ListTile(title: Text('No notifications yet'))) else ...docs.map((d){ final n=d.data(); return Card(child: ListTile(title: Text(n['title'] ?? 'Notification'), subtitle: Text(n['message'] ?? ''))); }),
+    ];
+  });
+}
+
+class AdminScreen extends StatelessWidget { const AdminScreen({super.key}); @override Widget build(BuildContext context){
+  final me = FirebaseAuth.instance.currentUser;
+  final myTenant = (me?.email ?? '').endsWith('@carwash.com') && ['carwash@carwash.com','carpet@carwash.com'].contains(me?.email) ? me?.email?.split('@').first : null;
+  return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('users').snapshots(), builder:(context,snap){
+    final docs = snap.data?.docs ?? [];
+    final isSuper = me?.email == 'admin@carwash.com';
+    final visible = docs.where((d) {
+      if (isSuper) return true;
+      final data = d.data();
+      final role = data['role'] ?? 'user';
+      final tenantId = (data['tenant'] as Map?)?['id'];
+      return d.id == me?.uid || role == 'customer' || role == 'home_owner' || (myTenant != null && tenantId == 'tenant_$myTenant');
+    }).toList();
+    return ListView(padding: const EdgeInsets.all(16), children:[
+      Text('Users (Firebase)', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
+      const Card(child: ListTile(title: Text('Firebase-only'), subtitle: Text('Super admin sees all; tenant admins see own account + customers.'))),
+      const SizedBox(height:8),
+      ...visible.map((d){ final u=d.data(); return Card(child: ListTile(title: Text(u['email'] ?? d.id), subtitle: Text('Role: ${u['role'] ?? 'user'}'))); }),
+    ]);
   }
 }
 
-class AdminScreen extends StatelessWidget { const AdminScreen({super.key});
-  @override Widget build(BuildContext context){
-    final me = FirebaseAuth.instance.currentUser;
-    final myTenant = (me?.email ?? '').endsWith('@carwash.com') && ['carwash@carwash.com','carpet@carwash.com'].contains(me?.email) ? me?.email?.split('@').first : null;
-    return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('users').snapshots(), builder:(context,snap){
-      final docs = snap.data?.docs ?? [];
-      final isSuper = me?.email == 'admin@carwash.com';
-      final visible = docs.where((d) {
-        if (isSuper) return true;
-        final data = d.data();
-        final role = data['role'] ?? 'user';
-        final tenantId = (data['tenant'] as Map?)?['id'];
-        return d.id == me?.uid || role == 'customer' || role == 'home_owner' || (myTenant != null && tenantId == 'tenant_$myTenant');
-      }).toList();
-      return ListView(padding: const EdgeInsets.all(16), children:[
-        Text('Users (Firebase)', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-        const Card(child: ListTile(title: Text('Firebase-only'), subtitle: Text('Super admin sees all; tenant admins see own account + customers.'))),
-        const SizedBox(height:8),
-        ...visible.map((d){ final u=d.data(); return Card(child: ListTile(title: Text(u['email'] ?? d.id), subtitle: Text('Role: ${u['role'] ?? 'user'}'))); }),
-      ]);
-    });
-  }
-}
-
-class TenantsScreen extends StatefulWidget { const TenantsScreen({super.key}); @override State<TenantsScreen> createState()=>_TenantsScreenState(); }
+class TenantsScreen extends StatefulWidget { const TenantsScreen({super.key}); @override State<TenantsScreen> createState()=>_TenantsScreenState; }
 class _TenantsScreenState extends State<TenantsScreen> {
   final name=TextEditingController(); String module='carwash'; String msg='';
   Future<void> addTenant() async {
@@ -622,18 +618,60 @@ class _TenantsScreenState extends State<TenantsScreen> {
   @override Widget build(BuildContext context){
     return ListView(padding: const EdgeInsets.all(16), children:[
       Text('Tenants (Firebase)', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height:12),
-      TextField(controller:name, decoration: const InputDecoration(labelText:'Tenant name', border: OutlineInputBorder())),
-      const SizedBox(height:8),
-      DropdownButtonFormField<String>(value: module, items: const [DropdownMenuItem(value:'carwash',child:Text('Car Wash')), DropdownMenuItem(value:'carpet',child:Text('Carpet')), DropdownMenuItem(value:'both',child:Text('Both'))], onChanged:(v)=>setState(()=>module=v!), decoration: const InputDecoration(labelText:'Module', border: OutlineInputBorder())),
-      const SizedBox(height:8),
+      TextField(controller:name, decoration: const InputDecoration(labelText:'Tenant name', border: OutlineInputBorder())), const SizedBox(height:8),
+      DropdownButtonFormField<String>(value: module, items: const [DropdownMenuItem(value:'carwash',child:Text('Car Wash')), DropdownMenuItem(value:'carpet',child:Text('Carpet')), DropdownMenuItem(value:'both',child:Text('Both'))], onChanged:(v)=>setState(()=>module=v!), decoration: const InputDecoration(labelText:'Module', border: OutlineInputBorder())), const SizedBox(height:8),
       FilledButton(onPressed:addTenant, child: const Text('Add Tenant')),
       if(msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top:8), child: Text(msg, style: const TextStyle(color: Colors.green))),
       const SizedBox(height:16),
       StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: FirebaseFirestore.instance.collection('tenants').snapshots(), builder:(context,snap){
         final docs=snap.data?.docs ?? [];
-        if(docs.isEmpty) return const Card(child: ListTile(title: Text('No tenants yet')));
-        return Column(children: docs.map((d){ final t=d.data(); return Card(child: ListTile(title: Text(t['name'] ?? ''), subtitle: Text('Module: ${t['activeModule'] ?? 'carwash'}'), trailing: IconButton(icon: const Icon(Icons.delete), onPressed: ()=>FirebaseFirestore.instance.collection('tenants').doc(d.id).delete()))); }).toList());
+        if(docs.isEmpty) return const Card(child: ListTile(title: Text('No tenants yet'))); return Column(children: docs.map((d){ final t=d.data(); return Card(child: ListTile(title: Text(t['name'] ?? ''), subtitle: Text('Module: ${t['activeModule'] ?? 'carwash'}'), trailing: IconButton(icon: const Icon(Icons.delete), onPressed: ()=>FirebaseFirestore.instance.collection('tenants').doc(d.id).delete()))); }).toList());
       })
     ]);
   }
 }
+
+class WhatsAppSettingsScreen extends StatefulWidget {
+  final User? user;
+  const WhatsAppSettingsScreen({super.key, required this.user});
+  @override State<WhatsAppSettingsScreen> createState() => _WhatsAppSettingsScreenState();
+}
+
+class _WhatsAppSettingsScreenState extends State<WhatsAppSettingsScreen> {
+  final _tokenCtrl = TextEditingController();
+  final _phoneIdCtrl = TextEditingController();
+  final _businessPhoneCtrl = TextEditingController(text: '254108316608');
+  final _formKey = GlobalKey<FormState>();
+  String _status = '';
+  String? _error;
+  bool _busy = false;
+  String? _updatedAt;
+
+  @override void initState() { super.initState(); _loadSettings(); }
+  Future<void> _loadSettings() async {
+    if (widget.user == null) return;
+    try {
+      final snap = await FirebaseFirestore.instance.collection('appSettings').doc('whatsapp').get();
+      final data = snap.data() ?? {};
+      setState(() {
+        _tokenCtrl.text = data['token'] ?? '';
+        _phoneIdCtrl.text = data['phoneNumberId'] ?? '';
+        _businessPhoneCtrl.text = data['businessPhone'] ?? '254108316608';
+        _updatedAt = data['updatedAt'] as String?;
+      });
+    } catch (e) { setState(() => _error = 'Could not load settings: $e'); }
+  }
+  Future<void> _saveSettings() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      final data = { 'token': _tokenCtrl.text.trim(), 'phoneNumberId': _phoneIdCtrl.text.trim(), 'businessPhone': _businessPhoneCtrl.text.trim(), 'updatedAt': DateTime.now().toIso8601String(), 'updatedBy': widget.user?.email ?? 'super_admin' };
+      await FirebaseFirestore.instance.collection('appSettings').doc('whatsapp').set(data, SetOptions(merge: true));
+      setState(() { _status = 'WhatsApp Cloud API settings saved in Firebase.'; _error = null; });
+    } catch (err) { setState(() => _error = err.message || 'Save failed'); } finally { setState(() => _busy = false); }
+  }
+  Future<void> _resetToken() async { setState(() => _busy = true); try { await FirebaseFirestore.instance.collection('appSettings').doc('whatsapp').update({'token': '', 'updatedAt': DateTime.now().toIso8601String(), 'updatedBy': widget.user?.email ?? 'super_admin'}); setState(() { _tokenCtrl.clear(); _status = 'WhatsApp token cleared. Enter a new Meta token to resume delivery.'; }); } catch (err) { setState(() => _error = err.message || 'Reset failed'); } finally { setState(() => _busy = false); } }
+  @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(title: const Text('WhatsApp Cloud API (Super Admin)')), body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ const Text('Credentials are stored in Firestore `appSettings/whatsapp`, readable only by Super Admin.'), const SizedBox(height: 8), _status != '' ? Text(_status, style: const TextStyle(color: Colors.green)) : const SizedBox.shrink(), _error != null ? Text(_error, style: const TextStyle(color: Colors.red)) : const SizedBox.shrink(), const SizedBox(height: 16), const Text('Meta Access Token', style: TextStyle(fontWeight: FontWeight.bold)), TextFormField(controller: _tokenCtrl, decoration: const InputDecoration(hintText: 'Paste Meta permanent/system-user token', autoComplete: 'off'), obscureText: true, validator: (v) => v!.isEmpty ? 'Required' : null), const SizedBox(height: 12), const Text('Meta Phone Number ID', style: TextStyle(fontWeight: FontWeight.bold)), TextFormField(controller: _phoneIdCtrl, decoration: const InputDecoration(hintText: 'Numeric Phone Number ID from Meta Business Suite'), validator: (v) => v!.isEmpty ? 'Required' : null), const SizedBox(height: 12), const Text('WhatsApp Business Number (E.164)', style: TextStyle(fontWeight: FontWeight.bold)), TextFormField(controller: _businessPhoneCtrl, decoration: const InputDecoration(hintText: 'e.g. 254108316608')), const SizedBox(height: 24), _busy ? const CircularProgressIndicator() : Row(children: [ ElevatedButton(onPressed: () => _saveSettings(), child: const Text('Save WhatsApp Settings')), const SizedBox(width: 8), OutlinedButton(onPressed: _tokenCtrl.text.isNotEmpty ? _resetToken : null, child: const Text('Reset Token')) ],), const SizedBox(height: 16), const Text('Meta Webhook Callback URL: https://carwash-webhook.onrender.com/api/whatsapp_webhook', style: TextStyle(color: Colors.grey, fontSize: .85)), const Text('Verify Token: carwash_whatsapp_verify_2024', style: TextStyle(color: Colors.grey, fontSize: .85)), const SizedBox(height: 8), Text('Last updated: $_updatedAt', style: const TextStyle(color: Colors.grey, fontSize: .85)), ]));
+  }
+}
+"
