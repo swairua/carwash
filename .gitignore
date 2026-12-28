@@ -23,3 +23,4 @@ carwash.db
 # Local PHP API (Firebase-only app)
 # (keep untracked if present)
 
+functions/serviceAccountKey.json

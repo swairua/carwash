@@ -16,3 +16,37 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Optional Spark-compatible notification delivery worker (SMTP / FCM / WhatsApp).
+  # Create this worker in Render with the env vars below and the Firebase Admin
+  # service account JSON (GOOGLE_APPLICATION_CREDENTIALS).
+  - type: worker
+    name: carwash-notification-worker
+    runtime: node
+    plan: free
+    rootDir: functions
+    buildCommand: npm install
+    startCommand: node smtpWorker.js
+    envVars:
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: WHATSAPP_BUSINESS_PHONE
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: APP_URL
+        sync: false
