@@ -22,12 +22,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: const FirebaseOptions(
-      apiKey: 'AIzaSyDtFAm6PVxB-ld9GO9onU44UfkNSHGHlxQ',
-      appId: '1:154584450443:web:96ab823cc50f5e95e41b8e',
-      messagingSenderId: '154584450443',
-      projectId: 'timelog-b847f',
-      authDomain: 'timelog-b847f.firebaseapp.com',
-      storageBucket: 'timelog-b847f.firebasestorage.app',
+      apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
+      appId: String.fromEnvironment('FIREBASE_APP_ID'),
+      messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
+      projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
+      authDomain: String.fromEnvironment('FIREBASE_AUTH_DOMAIN'),
+      storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
     ),
   );
   runApp(const CarWashApp());

@@ -24,3 +24,6 @@ carwash.db
 # (keep untracked if present)
 
 functions/serviceAccountKey.json
+
+# Generated Firebase public config
+public/firebase-public-config.js

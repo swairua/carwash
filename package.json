@@ -5,9 +5,10 @@
   "homepage": ".",
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "node scripts/generate-firebase-config.js && react-scripts build",
     "postbuild": "node scripts/copy-build.js",
-    "test": "react-scripts test"
+    "test": "react-scripts test --watchAll=false",
+    "lint": "eslint src/ --ext .js,.jsx"
   },
   "dependencies": {
     "firebase": "^10.14.1",

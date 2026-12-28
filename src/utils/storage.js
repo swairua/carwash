@@ -135,11 +135,11 @@ export const loadSession = () => null;
 // Firebase is the source of truth; no local persistence.
 export const saveState = () => {};
 
-// Default users (seeded from Firebase initialization)
+// Default local user records (roles only). Authentication is handled by Firebase Auth.
 export const defaultUsers = () => {
   return {
-    admin: { password: "1234", role: "super_admin" },
-    cashier: { password: "1000", role: "cashier" },
+    admin: { role: "super_admin" },
+    cashier: { role: "cashier" },
   };
 };
 
