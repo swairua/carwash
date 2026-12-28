@@ -28,19 +28,21 @@ async function sendEmail({ to, subject, text }) {
   return { channel: 'email', status: 'sent', response: info.messageId || 'sent' };
 }
 
-async function sendWhatsApp({ to, text }) {
+async function sendWhatsApp({ to, text, businessPhone }) {
   // WhatsApp Business Cloud API (Meta)
   const token = env('WHATSAPP_TOKEN');
   const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
   if (!token || !phoneNumberId) return { channel: 'whatsapp', status: 'skipped', response: 'WhatsApp not configured' };
   if (!to) return { channel: 'whatsapp', status: 'skipped', response: 'No recipient' };
+  const recipient = String(to).replace(/\D/g, '');
+  const fromPhone = String(businessPhone || env('WHATSAPP_BUSINESS_PHONE', '254108316608')).replace(/\D/g, '');
   const res = await fetch(`https://graph.facebook.com/v20.0/${phoneNumberId}/messages`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', to: String(to).replace(/\D/g,''), type: 'text', text: { body: text } }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: recipient, type: 'text', text: { body: text } }),
   });
   const data = await res.json().catch(() => ({}));
-  return { channel: 'whatsapp', status: res.ok ? 'sent' : 'failed', response: JSON.stringify(data).slice(0, 500) };
+  return { channel: 'whatsapp', from: fromPhone, to: recipient, status: res.ok ? 'sent' : 'failed', response: JSON.stringify(data).slice(0, 500) };
 }
 
 async function sendFcmToUser({ ownerUid, title, body }) {
@@ -63,7 +65,7 @@ exports.onCarpetNotificationCreated = onDocumentCreated('carpetNotifications/{id
   const body = n.message || `Carpet status: ${n.event}`;
   const results = [];
   try { results.push(await sendEmail({ to: n.ownerEmail, subject: title, text: body })); } catch (e) { results.push({ channel:'email', status:'failed', response:String(e).slice(0,300) }); }
-  try { results.push(await sendWhatsApp({ to: n.ownerPhone, text: body })); } catch (e) { results.push({ channel:'whatsapp', status:'failed', response:String(e).slice(0,300) }); }
+  try { results.push(await sendWhatsApp({ to: n.ownerPhone, text: body, businessPhone: n.whatsappBusinessPhone })); } catch (e) { results.push({ channel:'whatsapp', status:'failed', response:String(e).slice(0,300) }); }
   try { results.push(await sendFcmToUser({ ownerUid: n.ownerUid, title, body })); } catch (e) { results.push({ channel:'fcm', status:'failed', response:String(e).slice(0,300) }); }
   await event.data.ref.update({ deliveryResults: results, processedAt: new Date().toISOString() });
 });

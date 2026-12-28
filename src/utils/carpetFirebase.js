@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   washName: "CarWash Yard", washAddress: "", washLat: null, washLng: null,
   feePerKm: 50, feePerSqm: 120, baseFee: 100, minFee: 100, maxRadiusKm: 100,
   emailEnabled: true, smsEnabled: true, whatsappEnabled: true, dryRun: true,
+  whatsappBusinessPhone: "254108316608",
 };
 const DEFAULT_OPTIONS = {
   type: ["Area Rug", "Persian Rug", "Carpet", "Runner", "Floor Mat"],
@@ -126,7 +127,10 @@ export async function updateCarpetJob({ id, status, ownerEdit, ...rest }) {
     const message = status === "picked_up"
       ? `Your carpet (${updated.carpetType || "carpet"}) has been picked up. Ref: ${id.slice(0,8)}`
       : `Your carpet (${updated.carpetType || "carpet"}) is ready for collection. Ref: ${id.slice(0,8)}`;
-    const n = { jobId: id, ownerUid: updated.ownerUid || null, ownerUsername: updated.ownerUsername || "", ownerEmail: updated.ownerEmail || "", ownerPhone: updated.ownerPhone || "", event: status, channel: "in_app", status: "queued", recipient: updated.ownerEmail || updated.ownerPhone || "", response: "Queued in Firebase for delivery", message, createdAt: nowIso() };
+    const settings = await getCarpetSettings();
+    const businessPhone = String(settings.whatsappBusinessPhone || "254108316608").replace(/\D/g, "");
+    const recipientPhone = String(updated.ownerPhone || "").replace(/\D/g, "");
+    const n = { jobId: id, ownerUid: updated.ownerUid || null, ownerUsername: updated.ownerUsername || "", ownerEmail: updated.ownerEmail || "", ownerPhone: recipientPhone, whatsappBusinessPhone: businessPhone, event: status, channel: "in_app", status: "queued", recipient: updated.ownerEmail || recipientPhone || "", response: "Queued in Firebase for delivery", message, createdAt: nowIso() };
     const r1 = await addDoc(NOTIFS, n);
     const r2 = await addDoc(INAPP, { ...n, title: status === "picked_up" ? "Carpet picked up" : "Carpet ready", isRead: false, fallbackFor: "" });
     notifications.push({ id: r1.id, channel: "in_app", status: "sent" });

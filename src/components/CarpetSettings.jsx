@@ -7,6 +7,7 @@ export default function CarpetSettings() {
     washName: "CarWash Yard", washAddress: "", washLat: "", washLng: "",
     feePerKm: 50, feePerSqm: 120, baseFee: 100, minFee: 100, maxRadiusKm: 100,
     emailEnabled: true, smsEnabled: true, whatsappEnabled: true, dryRun: true,
+    whatsappBusinessPhone: "254108316608",
   });
   const [options, setOptions] = useState({ type: [], make: [] });
   const [optionItems, setOptionItems] = useState([]);
@@ -107,6 +108,8 @@ export default function CarpetSettings() {
           </p>
 
           <h3>Notifications</h3>
+          <label htmlFor="cs-wa-business">WhatsApp Business Number (E.164, digits only)</label>
+          <input id="cs-wa-business" className="input" value={settings.whatsappBusinessPhone || ""} onChange={(e) => set("whatsappBusinessPhone", e.target.value)} placeholder="254108316608" />
           <label><input type="checkbox" checked={!!settings.dryRun} onChange={(e) => set("dryRun", e.target.checked)} /> Dry-run mode (record notifications in Firebase; no external SMS/WhatsApp gateway configured)</label><br />
           <label><input type="checkbox" checked={!!settings.emailEnabled} onChange={(e) => set("emailEnabled", e.target.checked)} /> Email enabled</label><br />
           <label><input type="checkbox" checked={!!settings.smsEnabled} onChange={(e) => set("smsEnabled", e.target.checked)} /> SMS enabled</label><br />
