@@ -261,29 +261,8 @@ img, video { max-width: 100%; height: auto; }
 / *   - - - - - - - - - -   L o a d i n g   S p i n n e r   - - - - - - - - - -   * /  
  @ k e y f r a m e s   s p i n n e r   {   t o   {   t r a n s f o r m :   r o t a t e ( 3 6 0 d e g ) ;   }   }  
  . s p i n n e r   {   w i d t h :   2 4 p x ;   h e i g h t :   2 4 p x ;   b o r d e r :   3 p x   s o l i d   v a r ( - - b o r d e r ) ;   b o r d e r - t o p - c o l o r :   v a r ( - - p r i m a r y ) ;   b o r d e r - r a d i u s :   5 0 % ;   a n i m a t i o n :   s p i n n e r   . 8 s   l i n e a r   i n f i n i t e ;   }   . o v e r l a y   {   p o s i t i o n :   f i x e d ;   i n s e t :   0 ;   b a c k g r o u n d :   r g b a ( 2 5 5 ,   2 5 5 ,   2 5 5 ,   . 8 5 ) ;   d i s p l a y :   f l e x ;   a l i g n - i t e m s :   c e n t e r ;   j u s t i f y - c o n t e n t :   c e n t e r ;   z - i n d e x :   9 9 9 9 ;   t r a n s i t i o n :   o p a c i t y   . 3 s ;   }   . o v e r l a y . h i d d e n   {   o p a c i t y :   0 ;   p o i n t e r - e v e n t s :   n o n e ;   }  
- /* ---------- Loading Spinner ---------- */
-@keyframes spinner {
-  to { transform: rotate(360deg); }
-}
-.spinner {
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--border);
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: spinner .8s linear infinite;
-}
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(255, 255, 255, .85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  transition: opacity .3s;
-}
-.overlay.hidden { opacity: 0; pointer-events: none; }
+ 
+
 /* ---------- Loading Spinner ---------- */
 @keyframes spinner {
   to { transform: rotate(360deg); }
@@ -294,16 +273,19 @@ img, video { max-width: 100%; height: auto; }
   border: 3px solid var(--border);
   border-top-color: var(--primary);
   border-radius: 50%;
-  animation: spinner .8s linear infinite;
+  animation: spinner 0.8s linear infinite;
 }
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(255, 255, 255, .85);
+  background: rgba(255, 255, 255, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  transition: opacity .3s;
+  transition: opacity 0.3s;
 }
-.overlay.hidden { opacity: 0; pointer-events: none; }
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}

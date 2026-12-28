@@ -15,17 +15,16 @@ export default function WhatsAppSettings() {
   const [busy, setBusy] = useState(false);
   const [updatedAt, setUpdatedAt] = useState("");
 
-  useEffect(() ## Use Effect ##
-
-  const deadline = null;
   useEffect(() => {
-    getDoc(SETTINGS_REF).then((snap) => {
-      const d = snap.exists() ? snap.data() : {};
-      setToken(d.token || "");
-      setPhoneNumberId(d.phoneNumberId || "");
-      setBusinessPhone(d.businessPhone || "254108316608");
-      setUpdatedAt(d.updatedAt || "");
-    }).catch((e) => setError("Could not load WhatsApp settings: " + e.message));
+    getDoc(SETTINGS_REF)
+      .then((snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        setToken(d.token || "");
+        setPhoneNumberId(d.phoneNumberId || "");
+        setBusinessPhone(d.businessPhone || "254108316608");
+        setUpdatedAt(d.updatedAt || "");
+      })
+      .catch((e) => setError("Could not load WhatsApp settings: " + e.message));
   }, []);
 
   const save = async (e) => {
