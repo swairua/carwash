@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
-import '../../services/image_service.dart';
-import '../utils.dart';
+import '../services/image_service.dart';
 
 class ImagePickerRow extends StatelessWidget {
   final String? preview;

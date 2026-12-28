@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
-import '../services/image_service.dart';
-import '../utils.dart';
+
 class TenantsScreen extends StatefulWidget { const TenantsScreen({super.key}); @override State<TenantsScreen> createState()=>_TenantsScreenState(); }
 class _TenantsScreenState extends State<TenantsScreen> {
   final name=TextEditingController(); String module='carwash'; String msg='';

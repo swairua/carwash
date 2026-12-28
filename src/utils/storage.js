@@ -145,8 +145,8 @@ export const defaultUsers = () => {
 
 // Keep generateId available
 export const generateId = () => {
-  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
-    return globalThis.crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
   }
   return Math.random().toString(36).substr(2, 9);
 };

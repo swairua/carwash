@@ -5,6 +5,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "fire
 import { roleLabel, isSuperAdminRole, hasPermission, canAccessPath } from "../utils/access";
 import { generateId } from "../utils/storage";
 import { registerFcmToken } from "../utils/fcm";
+import { demoRoleForEmail, demoTenantForEmail, isDefaultDemoUser } from "../utils/demoAccounts";
 
 // Firestore collections
 const USERS_COLLECTION = "users";

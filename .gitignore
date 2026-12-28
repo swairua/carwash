@@ -27,3 +27,5 @@ functions/serviceAccountKey.json
 
 # Generated Firebase public config
 public/firebase-public-config.js
+
+dist/firebase-public-config.js

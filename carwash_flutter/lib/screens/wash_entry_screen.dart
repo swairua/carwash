@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import '../services/image_service.dart';
 import '../utils.dart';
 import '../widgets/image_picker_row.dart';
+
 class WashEntryScreen extends StatefulWidget { const WashEntryScreen({super.key}); @override State<WashEntryScreen> createState()=>_WashEntryScreenState(); }
 class _WashEntryScreenState extends State<WashEntryScreen> {
   final plate=TextEditingController(); final model=TextEditingController(); final amount=TextEditingController(); final refCtrl=TextEditingController();
