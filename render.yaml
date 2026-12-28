@@ -2,12 +2,12 @@
 # Static frontend + Node.js webhook service + notification worker
 
 services:
-  # Static frontend service
+  # Web app (serves frontend + WhatsApp webhook)
   - type: web
     name: carwash-768y
-    runtime: static
+    runtime: node
     buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
+    startCommand: node server.js
     autoDeployTrigger: commit
     envVars:
       - key: REACT_APP_FIREBASE_API_KEY
@@ -24,10 +24,8 @@ services:
         sync: false
       - key: REACT_APP_FIREBASE_VAPID_KEY
         sync: false
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
 
   # Node.js WhatsApp webhook service (handles Meta webhook verification)
   - type: web

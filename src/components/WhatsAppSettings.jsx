@@ -4,7 +4,7 @@ import { db } from "../firebase";
 
 const SETTINGS_REF = doc(db, "appSettings", "whatsapp");
 export const WHATSAPP_VERIFY_TOKEN = "carwash_whatsapp_verify_2024";
-export const WHATSAPP_CALLBACK_URL = "https://carwash-webhook.onrender.com/api/whatsapp_webhook";
+export const WHATSAPP_CALLBACK_URL = "https://carwash-768y.onrender.com/api/whatsapp_webhook";
 
 export default function WhatsAppSettings() {
   const [token, setToken] = useState("");
