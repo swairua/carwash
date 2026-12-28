@@ -7,7 +7,7 @@ export async function registerFcmToken(user) {
     if (!user?.uid || !messaging) return null;
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return null;
-    const vapidKey = process.env.REACT_APP_FIREBASE_VAPID_KEY;
+    const vapidKey = process.env.REACT_APP_FIREBASE_VAPID_KEY || "BMKvZpa318kQF4cszGFceV0QmR4gbDxr66V-lN6rpmpNTDat61M_szNFoZM7GzWwgW12eE55aFZmm-0x5f3wdKY";
     const token = await getToken(messaging, vapidKey ? { vapidKey } : undefined);
     if (!token) return null;
     await setDoc(doc(db, 'users', user.uid, 'fcmTokens', token), {

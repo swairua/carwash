@@ -253,7 +253,7 @@ export default function AdminDashboard() {
         <h3>Users & Roles</h3>
         <table className="table">
           <thead>
-            <tr><th>Username</th><th>Role</th><th>Access</th><th>Actions</th></tr>
+            <tr><th>Username</th><th>Role</th><th>Access</th>{isSuperAdmin && <th>Actions</th>}</tr>
           </thead>
           <tbody>
             {users.map(([name, info]) => {
@@ -267,16 +267,18 @@ export default function AdminDashboard() {
                     <select
                       className="input"
                       value={r}
-                      disabled={!can(PERMISSIONS.ROLES_MANAGE) || (protectedSuper && !isSuperAdmin)}
+                      disabled={!isSuperAdmin || !can(PERMISSIONS.ROLES_MANAGE) || protectedSuper}
                       onChange={(e) => onRoleChange(name, e.target.value)}
                     >
                       {visibleRoleOptions.map((opt) => <option key={opt} value={opt}>{roleLabel(opt)}</option>)}
                     </select>
                   </td>
                   <td data-label="Access">{roleLabel(r)}</td>
-                  <td data-label="Actions">
-                    <button className="btn danger small" disabled={!can(PERMISSIONS.USERS_MANAGE) || isSelf || (protectedSuper && r === "super_admin")} onClick={() => onDelete(name)}>Delete</button>
-                  </td>
+                  {isSuperAdmin && (
+                    <td data-label="Actions">
+                      <button className="btn danger small" disabled={!can(PERMISSIONS.USERS_MANAGE) || isSelf || (protectedSuper && r === "super_admin")} onClick={() => onDelete(name)}>Delete</button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -285,6 +287,7 @@ export default function AdminDashboard() {
         <Pagination page={usersSafePage} totalPages={usersTotalPages} onPageChange={setUsersPage} pageSize={usersPageSize} onPageSizeChange={(n)=>{setUsersPageSize(n); setUsersPage(1);}} totalItems={allUsers.length} />
       </section>
 
+      {isSuperAdmin && (<>
       <section className="card">
         <h3 className="page-title">Role Permissions (Editable)</h3>
         <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>
@@ -357,6 +360,7 @@ export default function AdminDashboard() {
         <p>Erases all vehicles, cash-flow entries, reports and users (restores default super admin).</p>
         <button className="btn danger" onClick={onReset} disabled={!can(PERMISSIONS.DATA_RESET)}>Reset All Data</button>
       </section>
+      </>)}
 
       <p style={{ textAlign: "right" }}><Link to="/dashboard">Back to Dashboard</Link></p>
     </div>
