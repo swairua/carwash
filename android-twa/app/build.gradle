@@ -1,0 +1,62 @@
+apply plugin: 'com.android.application'
+
+def twaManifest = [
+    applicationId: 'com.carwash.demo',
+    hostName: 'carwash-768y.onrender.com',
+    launchUrl: '/',
+    name: 'CarWash Demo',
+    launcherName: 'CarWash',
+    themeColor: '#0F766E',
+    themeColorDark: '#000000',
+    navigationColor: '#000000',
+    navigationColorDark: '#000000',
+    navigationDividerColor: '#000000',
+    navigationDividerColorDark: '#000000',
+    backgroundColor: '#F3F6F8',
+    enableNotifications: true,
+    shortcuts: [],
+    splashScreenFadeOutDuration: 300,
+    generatorApp: 'bubblewrap-cli',
+    fallbackType: 'customtabs',
+    enableSiteSettingsShortcut: 'true',
+    orientation: 'portrait-primary',
+]
+
+android {
+    namespace "com.carwash.demo"
+    compileSdkVersion 35
+    defaultConfig {
+        applicationId "com.carwash.demo"
+        minSdkVersion 21
+        targetSdkVersion 35
+        versionCode 1
+        versionName "1.0.0"
+
+        resValue "string", "appName", twaManifest.name
+        resValue "string", "launcherName", twaManifest.launcherName
+        resValue "string", "launchUrl", "https://" + twaManifest.hostName + twaManifest.launchUrl
+        resValue "string", "webManifestUrl", "https://" + twaManifest.hostName + "/manifest.webmanifest"
+        resValue "string", "hostName", twaManifest.hostName
+        resValue "color", "colorPrimary", twaManifest.themeColor
+        resValue "color", "colorPrimaryDark", twaManifest.themeColorDark
+        resValue "color", "navigationColor", twaManifest.navigationColor
+        resValue "color", "navigationColorDark", twaManifest.navigationColorDark
+        resValue "color", "navigationDividerColor", twaManifest.navigationDividerColor
+        resValue "color", "navigationDividerColorDark", twaManifest.navigationDividerColorDark
+        resValue "color", "backgroundColor", twaManifest.backgroundColor
+        resValue "string", "providerAuthority", twaManifest.applicationId + ".fileprovider"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

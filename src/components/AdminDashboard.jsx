@@ -65,7 +65,7 @@ export default function AdminDashboard() {
 
   const allUsers = useMemo(() => {
     let list;
-    if (hasApi() && Array.isArray(apiUsers)) {
+    if (Array.isArray(apiUsers)) {
       list = apiUsers.map((u) => [u.username, { role: u.role, isActive: u.isActive, tenant: u.tenant || null, email: u.email || "" }]);
     } else {
       list = Object.entries(state.users || {}).map(([name, data]) => [name, data || {}]);
@@ -226,21 +226,23 @@ export default function AdminDashboard() {
           {can(PERMISSIONS.TENANTS_MANAGE) && <Link className="btn small" to="/tenants">ðŸ¢ Manage Tenants</Link>}
         </div>
         <p className="alert info">
-          Signed in as <strong>{user?.username}</strong> ({roleLabel(user?.role)}). Admin has full Super Admin access.
+          Signed in as <strong>{user?.username}</strong> ({roleLabel(user?.role)}).{" "}
+          {isSuperAdmin ? "Super Admin has full access." : "Tenant admins can manage only their own account and customer records."}
         </p>
         {status && <p className="alert success">{status}</p>}
         {error && <p className="alert error">{error}</p>}
 
         <h3>Active Module</h3>
         <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>
-          Choose which business module(s) this tenant uses. Currently: <strong>{MODULE_LABELS[activeModule]}</strong>.
+          {isSuperAdmin ? "Choose which business module(s) this tenant uses." : "Assigned business module:"}{" "}
+          Currently: <strong>{MODULE_LABELS[activeModule]}</strong>.
         </p>
         <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
           {Object.values(ACTIVE_MODULES).map((m) => (
             <button
               key={m}
               className={`btn small ${activeModule === m ? "" : "secondary"}`}
-              disabled={!can(PERMISSIONS.MODULES_MANAGE)}
+              disabled={!isSuperAdmin || !can(PERMISSIONS.MODULES_MANAGE)}
               onClick={() => onModuleChange(m)}
             >
               {activeModule === m ? "âœ“ " : ""}{MODULE_LABELS[m]}

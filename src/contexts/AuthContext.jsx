@@ -97,6 +97,7 @@ export const AuthProvider = ({ children }) => {
 
         // Sync user profile from Firestore
         syncUserProfile(firebaseUser.uid, email, role);
+        window.dispatchEvent(new Event("carwash:auth-changed"));
       } else {
         setUser(null);
         setIsFirebaseAuth(false);

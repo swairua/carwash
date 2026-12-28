@@ -240,13 +240,14 @@ export const StorageProvider = ({ children }) => {
 
   useEffect(() => {
     const onAuth = () => {
-      if (!cloudReady.current) return;
       if (isHomeOwner()) {
         pendingPush.current = false;
         setSyncInfo({ status: "disabled", lastSynced: null, remoteUpdatedAt: null, pending: false, lastError: null });
         return;
       }
-      syncNow().catch(() => {});
+      // Auth may resolve after StorageProvider mounts; always re-sync and enable
+      // auto-push once Firestore is reachable for the signed-in user.
+      syncNow().then((ok) => { if (ok) cloudReady.current = true; }).catch(() => {});
     };
     window.addEventListener("carwash:auth-changed", onAuth);
     return () => window.removeEventListener("carwash:auth-changed", onAuth);

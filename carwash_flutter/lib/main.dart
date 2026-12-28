@@ -1,8 +1,10 @@
-﻿import 'dart:math' as math;
+﻿import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:intl/intl.dart';
 import 'services/image_service.dart';
 
@@ -167,7 +169,44 @@ class _HomeShellState extends State<HomeShell> {
   String? activeModule;
   String? tenantName;
 
-  @override void initState() { super.initState(); _loadProfile(); }
+  StreamSubscription<RemoteMessage>? _messageSub;
+
+  @override void initState() { super.initState(); _loadProfile(); _setupMessaging(); }
+
+  @override void dispose() { _messageSub?.cancel(); super.dispose(); }
+
+  Future<void> _setupMessaging() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(alert: true, badge: true, sound: true);
+      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      final token = await messaging.getToken();
+      if (token != null && mounted) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(widget.user.uid)
+            .collection('fcmTokens')
+            .doc(token)
+            .set({
+          'token': token,
+          'uid': widget.user.uid,
+          'platform': Theme.of(context).platform == TargetPlatform.iOS ? 'ios' : 'android',
+          'updatedAt': DateTime.now().toIso8601String(),
+        }, SetOptions(merge: true));
+      }
+      _messageSub = FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
+        if (!mounted) return;
+        final title = msg.notification?.title ?? 'CarWash';
+        final body = msg.notification?.body ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title: $body')));
+      });
+      FirebaseMessaging.onMessageOpenedApp.listen((_) {
+        if (mounted && activeModule != 'carwash') setState(() => index = 7); // Inbox tab
+      });
+    } catch (_) {
+      // Messaging unavailable on this device/emulator; in-app Firestore inbox still works.
+    }
+  }
 
   Future<void> _loadProfile() async {
     final email = widget.user.email ?? '';
