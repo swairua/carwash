@@ -132,7 +132,7 @@ class _WhatsAppSettingsScreenState extends State<WhatsAppSettingsScreen> {
                     ),
               const SizedBox(height: 16),
               const Text(
-                'Meta Webhook Callback URL: https://carwash-768y.onrender.com/api/whatsapp_webhook',
+                'Meta Webhook Callback URL: https://carwash-webhook-6k15.onrender.com/api/whatsapp_webhook',
                 style: TextStyle(color: Colors.grey, fontSize: 12),
               ),
               const Text('Verify Token: carwash_whatsapp_verify_2024', style: TextStyle(color: Colors.grey, fontSize: 12)),
