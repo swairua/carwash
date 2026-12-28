@@ -34,7 +34,8 @@ async function sendWhatsApp({ to, text, businessPhone }) {
   const phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
   if (!token || !phoneNumberId) return { channel: 'whatsapp', status: 'skipped', response: 'WhatsApp not configured' };
   if (!to) return { channel: 'whatsapp', status: 'skipped', response: 'No recipient' };
-  const recipient = String(to).replace(/\D/g, '');
+  const digits = String(to).replace(/\D/g, '');
+  const recipient = digits.startsWith('0') && digits.length === 10 ? `254${digits.slice(1)}` : digits;
   const fromPhone = String(businessPhone || env('WHATSAPP_BUSINESS_PHONE', '254108316608')).replace(/\D/g, '');
   const res = await fetch(`https://graph.facebook.com/v20.0/${phoneNumberId}/messages`, {
     method: 'POST',

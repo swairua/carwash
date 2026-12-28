@@ -129,7 +129,8 @@ export async function updateCarpetJob({ id, status, ownerEdit, ...rest }) {
       : `Your carpet (${updated.carpetType || "carpet"}) is ready for collection. Ref: ${id.slice(0,8)}`;
     const settings = await getCarpetSettings();
     const businessPhone = String(settings.whatsappBusinessPhone || "254108316608").replace(/\D/g, "");
-    const recipientPhone = String(updated.ownerPhone || "").replace(/\D/g, "");
+    const rawPhone = String(updated.ownerPhone || "").replace(/\D/g, "");
+    const recipientPhone = rawPhone.startsWith("0") && rawPhone.length === 10 ? `254${rawPhone.slice(1)}` : rawPhone;
     const n = { jobId: id, ownerUid: updated.ownerUid || null, ownerUsername: updated.ownerUsername || "", ownerEmail: updated.ownerEmail || "", ownerPhone: recipientPhone, whatsappBusinessPhone: businessPhone, event: status, channel: "in_app", status: "queued", recipient: updated.ownerEmail || recipientPhone || "", response: "Queued in Firebase for delivery", message, createdAt: nowIso() };
     const r1 = await addDoc(NOTIFS, n);
     const r2 = await addDoc(INAPP, { ...n, title: status === "picked_up" ? "Carpet picked up" : "Carpet ready", isRead: false, fallbackFor: "" });
